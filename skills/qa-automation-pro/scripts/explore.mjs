@@ -5,7 +5,7 @@
  * test-id attributes, forms and their fields, and the page's network calls to /api-like URLs.
  *
  * Usage (run from a project where @playwright/test is installed):
- *   node /tmp/explore.mjs <url> [more urls...] [--login <loginUrl> --user <u> --pass <p>]
+ *   node <skill-dir>/scripts/explore.mjs <url> [more urls...] [--login <loginUrl> --user <u> --pass <p>]
  *                                         [--attr data-test] [--headed]
  *
  *   --login/--user/--pass  log in first through a standard form (fields found by role/label), then explore

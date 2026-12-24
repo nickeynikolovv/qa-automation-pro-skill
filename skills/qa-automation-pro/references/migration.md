@@ -4,8 +4,8 @@ Migration is a rewrite against the real app, guided by the old tests; not a line
 
 ## Workflow
 
-1. **Inventory.** Write `scripts/legacy-inventory.mjs` to a temporary file and run
-   `node <tmp>/legacy-inventory.mjs <legacy-suite-dir> --out MIGRATION_INVENTORY.md` (read-only, no network).
+1. **Inventory.** Run `node <skill-dir>/scripts/legacy-inventory.mjs <legacy-suite-dir> --out MIGRATION_INVENTORY.md`
+   (read-only, no network).
    It reports frameworks, test counts, hard waits, XPath, custom commands, stubs, skipped tests, hotspots and a
    migration order (lowest risk per test first). Read its numbers back to the user and agree on scope.
 2. **Baseline.** If the old suite runs, record its results (pass / fail / flaky per test). Migrating a failing

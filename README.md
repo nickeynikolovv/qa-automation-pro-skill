@@ -101,6 +101,8 @@ project, then explores the real app, writes a risk-based plan, implements it flo
 6. **Independent review** by the reviewer agent; Blocker and Major findings are fixed
 
 It never makes a test pass by adding waits, retries, skips, weaker assertions or higher diff tolerances.
+Generated CI configs do allow up to 2 retries, so one unlucky run doesn't block a merge. But a test that passes
+only on retry is reported as flaky by `npm run triage`, and the local stability gate always runs with retries off.
 
 Before each release the templates are rendered in 9 option combinations, each through the static gate, and the
 skill is run against real applications (for example 95 tests green across 5 browsers on a public demo shop).

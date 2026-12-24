@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * QA Automation Pro renderer. Self-contained: reads and writes only the target project folder, no network.
+ * QA Automation renderer. Self-contained: reads and writes only the target project folder, no network.
  *   node render.mjs plan  [options]   list the templates to stage + devDependencies
  *   node render.mjs build [options]   verify staged files (hash), render the project, remove .qa-scaffold/
  * Claude copies each planned template verbatim to <dir>/.qa-scaffold/<layer>/<file>. Nothing is installed:
@@ -312,4 +312,4 @@ if (plan.flags.ui) console.info(`  2. npx playwright install ${browsers}`);
 console.info(`  ${plan.flags.ui ? 3 : 2}. npx prettier --write . --log-level warn && npm run check   (must pass)`);
 console.info(`  Then fill .env and resolve the ${todos} TODO(adapt) markers (grep -rn "TODO(adapt)" src tests).`);
 if (plan.flags.visual && plan.flags.gitlab) console.info('  GitLab: set the visual job image to the installed Playwright version.');
-if (plan.roles.length > 1 || plan.flags.mfa) console.info('  Role credentials / TOTP secrets: .env and CI secrets.');
+if (plan.roles.length > 1 || plan.flags.mfa) console.info(`  Role logins${plan.flags.mfa ? ' + TOTP secrets' : ''}: .env and CI secrets.`);

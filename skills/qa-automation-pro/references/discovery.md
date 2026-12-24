@@ -38,8 +38,8 @@ Use the AskUserQuestion tool (max 4 questions per call, so two calls). Skip anyt
 
 Do NOT scaffold over an existing suite. Instead:
 1. Read `package.json`, the runner config, `tsconfig.json`, the lint config, a few specs and page objects.
-2. Run the audit against it: write the skill's `templates/shared/scripts/audit.mjs` to a temporary file and run
-   `node <that file> --root <project>` (it only reads the project). For a Selenium/Cypress/WebdriverIO suite, run
+2. Run the audit against it: `node <skill-dir>/templates/shared/scripts/audit.mjs --root <project>` (it only
+   reads the project; use a temp copy when the skill reached you only as text). For a Selenium/Cypress/WebdriverIO suite, run
    `scripts/legacy-inventory.mjs` instead and follow references/migration.md.
 3. Run its checks/tests to get a baseline (what passes, what is flaky).
 4. Report the gaps (prioritised), agree with the user what to change, then copy only the useful pieces
