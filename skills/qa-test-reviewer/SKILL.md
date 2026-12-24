@@ -128,7 +128,7 @@ pass every linter.
 - `.env`, `.auth/` storage states, reports with session data committed or not git-ignored.
 - Tests that could damage a shared environment (destructive operations on non-test data, production URLs).
 
-**Pro features (when present)**
+**Advanced features (when present)**
 - Auth: one role's state leaking into another (shared `storageState` path, tests that change the default
   account in `--session setup` mode), `.auth/` git-ignored, MFA secrets only in env/CI secrets, at least one
   negative MFA test, permission tests that check the denied role too.
