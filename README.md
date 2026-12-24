@@ -104,9 +104,6 @@ It never makes a test pass by adding waits, retries, skips, weaker assertions or
 Generated CI configs do allow up to 2 retries, so one unlucky run doesn't block a merge. But a test that passes
 only on retry is reported as flaky by `npm run triage`, and the local stability gate always runs with retries off.
 
-Before each release the templates are rendered in 9 option combinations, each through the static gate, and the
-skill is run against real applications (for example 95 tests green across 5 browsers on a public demo shop).
-
 ## Repository layout
 
 ```
