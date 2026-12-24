@@ -35,15 +35,15 @@ so future AI work follows the same rules.
 **Option 1: as a Claude Code plugin**
 
 ```
-/plugin marketplace add nickeynikolovv/aqa-skill
+/plugin marketplace add nickeynikolovv/qa-automation-pro-skill
 /plugin install qa-automation@qa-automation-tools
 ```
 
 **Option 2: install script**
 
 ```bash
-git clone https://github.com/nickeynikolovv/aqa-skill.git
-cd aqa-skill
+git clone https://github.com/nickeynikolovv/qa-automation-pro-skill.git
+cd qa-automation-pro-skill
 ./install.sh                      # for all your projects (~/.claude)
 ./install.sh --project ~/my-app   # for one project (commit its .claude/ folder to share it)
 ./install.sh --link               # symlink, so edits in this repo apply right away
