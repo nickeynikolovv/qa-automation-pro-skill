@@ -1,0 +1,149 @@
+# Configure in Settings -> CI/CD -> Variables (mark secrets as Masked; URLs have defaults below):
+# @if ui
+#   BASE_URL, TEST_ID_ATTRIBUTE
+# @endif
+# @if api
+#   API_URL
+# @endif
+# @if auth
+#   TEST_USERNAME, TEST_PASSWORD{{EXTRA_AUTH_CI_NAMES}}
+# @endif
+# @if db
+#   DATABASE_URL
+# @endif
+# @if pw
+#
+# Browsers are installed per job. For faster jobs use the Playwright image matching the
+# installed @playwright/test version: mcr.microsoft.com/playwright:v<version>-noble
+# @endif
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == 'schedule'
+    - if: $CI_PIPELINE_SOURCE == 'web'
+
+default:
+  image: node:24-bookworm
+  interruptible: true
+
+stages:
+  - quality
+  - test
+  # @if pw
+  - report
+  # @endif
+
+variables:
+  npm_config_cache: '$CI_PROJECT_DIR/.npm'
+  # Defaults written in by the scaffold; project CI/CD variables with the same name override them.
+  # @if ui
+  BASE_URL: '{{BASE_URL}}'
+  TEST_ID_ATTRIBUTE: '{{TEST_ID_ATTRIBUTE}}'
+  # @endif
+  # @if api
+  API_URL: '{{API_URL}}'
+  # @endif
+
+.npm:
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci
+
+quality:
+  stage: quality
+  extends: .npm
+  script:
+    - npm run check
+
+# @if pw
+test:
+  stage: test
+  extends: .npm
+  parallel: 4
+  script:
+    # @if ui && cross
+    - npx playwright install --with-deps chromium firefox webkit
+    # @elif ui
+    - npx playwright install --with-deps chromium
+    # @endif
+    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
+  after_script:
+    # Failures grouped by root cause, plus flaky tests, in the job log and reports/triage.md.
+    - node scripts/triage.mjs reports/junit.xml reports/results.json || true
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - blob-report/
+      - test-results/
+      - reports/
+      # @if allure
+      - allure-results/
+      # @endif
+    reports:
+      junit: reports/junit.xml
+
+report:
+  stage: report
+  extends: .npm
+  needs: [test]
+  when: always
+  script:
+    - PLAYWRIGHT_JUNIT_OUTPUT_NAME=reports/junit.xml PLAYWRIGHT_JSON_OUTPUT_NAME=reports/results.json npx playwright merge-reports --reporter html,junit,json ./blob-report
+    - node scripts/triage.mjs reports/junit.xml reports/results.json
+    - node scripts/trace-matrix.mjs --results reports/junit.xml
+    # @if allure
+    - npx allure generate ./allure-results -o allure-report
+    # @endif
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    expose_as: 'Playwright report'
+    paths:
+      - playwright-report/
+      - reports/
+      # @if allure
+      - allure-report/
+      # @endif
+# @if visual
+
+visual:
+  stage: test
+  # Pinned image: keep the version equal to @playwright/test in package.json (npm ls @playwright/test).
+  # TODO(adapt): set the version after npm install, e.g. mcr.microsoft.com/playwright:v1.55.0-noble
+  image: mcr.microsoft.com/playwright:v0.0.0-noble
+  extends: .npm
+  script:
+    - bash scripts/visual.sh
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - test-results/
+# @endif
+# @endif
+# @if jest
+test:
+  stage: test
+  extends: .npm
+  script:
+    - npm test
+  after_script:
+    - node scripts/triage.mjs reports/junit.xml || true
+    - node scripts/trace-matrix.mjs --results reports/junit.xml || true
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - reports/
+      # @if allure
+      - allure-results/
+      # @endif
+    reports:
+      junit: reports/junit.xml
+# @endif

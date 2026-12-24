@@ -1,0 +1,235 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Nightly regression on weekdays:
+  # schedule:
+  #   - cron: '0 3 * * 1-5'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Format, lint, typecheck, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  # @if pw
+  test:
+    name: Tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    # Configure in Settings -> Secrets and variables -> Actions. Only this job gets them (least privilege);
+    # repository variables override the defaults written in by the scaffold.
+    env:
+      # @if ui
+      BASE_URL: ${{ vars.BASE_URL || '{{BASE_URL}}' }}
+      TEST_ID_ATTRIBUTE: ${{ vars.TEST_ID_ATTRIBUTE || '{{TEST_ID_ATTRIBUTE}}' }}
+      # @endif
+      # @if api
+      API_URL: ${{ vars.API_URL || '{{API_URL}}' }}
+      # @endif
+      # @if auth
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      {{EXTRA_AUTH_CI_SECRETS}}
+      # @endif
+      # @if db
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # @endif
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # @if ui
+      - name: Install browsers
+        # @if cross
+        run: npx playwright install --with-deps chromium firefox webkit
+        # @else
+        run: npx playwright install --with-deps chromium
+        # @endif
+      # @endif
+      - name: Run tests
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Triage failures
+        if: ${{ failure() }}
+        run: node scripts/triage.mjs reports/junit.xml reports/results.json --summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 7
+      # @if allure
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.shard }}
+          path: allure-results
+          retention-days: 7
+      # @endif
+
+  report:
+    name: Merge reports
+    needs: test
+    # Not when the tests were skipped (quality failed): there would be no reports to merge.
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - name: Merge shards into one HTML report, JUnit and JSON
+        run: npx playwright merge-reports --reporter html,junit,json ./all-blob-reports
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: reports/junit.xml
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/results.json
+      - name: Triage (failures grouped by root cause, flaky tests)
+        run: node scripts/triage.mjs reports/junit.xml reports/results.json --summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Requirements traceability
+        run: node scripts/trace-matrix.mjs --results reports/junit.xml && cat reports/traceability.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junit-results
+          path: |
+            reports/junit.xml
+            reports/results.json
+            reports/triage.md
+            reports/traceability.md
+          retention-days: 14
+      # @if allure
+      - uses: actions/download-artifact@v4
+        with:
+          path: allure-results
+          pattern: allure-results-*
+          merge-multiple: true
+      - name: Generate Allure report
+        run: npx allure generate ./allure-results -o allure-report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          retention-days: 14
+      # @endif
+  # @if visual
+
+  visual:
+    name: Visual regression (pinned Docker image)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: ${{ vars.BASE_URL || '{{BASE_URL}}' }}
+      TEST_ID_ATTRIBUTE: ${{ vars.TEST_ID_ATTRIBUTE || '{{TEST_ID_ATTRIBUTE}}' }}
+      # @if auth
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      {{EXTRA_AUTH_CI_SECRETS}}
+      # @endif
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Compare screenshots with the committed baselines
+        run: bash scripts/visual.sh
+      - name: Upload diffs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diffs
+          path: test-results/
+          retention-days: 7
+  # @endif
+  # @endif
+  # @if jest
+  test:
+    name: API tests
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Configure in Settings -> Secrets and variables -> Actions. Only this job gets them (least privilege);
+    # repository variables override the defaults written in by the scaffold.
+    env:
+      # @if ui
+      BASE_URL: ${{ vars.BASE_URL || '{{BASE_URL}}' }}
+      TEST_ID_ATTRIBUTE: ${{ vars.TEST_ID_ATTRIBUTE || '{{TEST_ID_ATTRIBUTE}}' }}
+      # @endif
+      # @if api
+      API_URL: ${{ vars.API_URL || '{{API_URL}}' }}
+      # @endif
+      # @if auth
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      {{EXTRA_AUTH_CI_SECRETS}}
+      # @endif
+      # @if db
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # @endif
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Triage failures
+        if: ${{ failure() }}
+        run: node scripts/triage.mjs reports/junit.xml --summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Requirements traceability
+        if: ${{ !cancelled() }}
+        run: node scripts/trace-matrix.mjs --results reports/junit.xml && cat reports/traceability.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            reports/
+            # @if allure
+            allure-results/
+            # @endif
+          retention-days: 14
+  # @endif

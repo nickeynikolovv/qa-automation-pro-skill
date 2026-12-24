@@ -1,34 +1,34 @@
 # QA Automation for Claude Code
 
-This repo adds a **skill** and a **reviewer agent** to [Claude Code](https://claude.com/claude-code). With them, Claude
-builds professional test automation frameworks, checks its own work and reviews test code the way a senior QA engineer would.
+This repo adds two **skills** and a **reviewer agent** to [Claude Code](https://claude.com/claude-code). With them,
+Claude builds professional test automation, migrates legacy suites, explains red CI runs and reviews test code the
+way a senior QA engineer would, and proves its work with quality gates instead of claiming it.
 
 | Component | What it does |
 |---|---|
-| **`qa-automation-framework`** skill | Asks what you're testing, generates a complete framework, adapts it to the real app, writes risk-based tests and proves they're stable |
+| **`qa-automation-pro`** skill | Builds and extends frameworks, migrates Selenium/Cypress/WebdriverIO suites, triages failing CI runs, generates contract tests from OpenAPI and maps requirements to tests |
 | **`qa-automation-reviewer`** agent | A read-only reviewer for test code. It runs the checks, verifies every finding and returns a prioritised report with fixes and a scorecard |
+| **`qa-test-reviewer`** skill | The same review as a skill, for tools without agents |
 
-## What the skill builds
+> **Upgrading from 1.x:** the `qa-automation-framework` skill is now `qa-automation-pro`, which does everything it
+> did and more. Re-run `./install.sh` (it removes the old skill) or update the plugin.
 
-| You're testing | Stack |
+## What it can do
+
+| You ask for... | You get |
 |---|---|
-| UI only | Playwright + TypeScript |
-| UI + API | Playwright + TypeScript (browser + `request`), with hybrid E2E: set up through the API, verify in the UI |
-| API only | Jest + Axios + TypeScript |
+| A new framework | Playwright + TypeScript (UI, UI+API) or Jest + Axios (API): page objects, fixtures, validated config, type-aware ESLint, Prettier, GitHub Actions or GitLab CI, HTML/JUnit/Allure reports |
+| Real-world login | Several roles, sessions once per run or per worker, two-factor login with authenticator (TOTP) codes, warnings for sessions that expire mid-run, guidance for SSO, CAPTCHA and lockouts |
+| API contracts | Zod schemas and an operations map generated from an OpenAPI 3.0/3.1 spec, contract tests, an API coverage report |
+| Visual, accessibility, browsers | Screenshot tests in the pinned Playwright Docker image, a WCAG 2.1 AA suite with a report, Firefox, WebKit and mobile projects |
+| A red CI run explained | Failures grouped by root cause, flaky tests found across runs, a summary in the CI job page |
+| Requirements coverage | A traceability matrix from `@REQ-1` test tags, with a CI gate for uncovered or failing P1 requirements |
+| A legacy suite migrated | An inventory of the Selenium/Cypress/WebdriverIO suite (tests, hard waits, XPath, custom commands), a migration order, mapping tables and a parity report |
+| PostgreSQL / MySQL checks | Read-only, parameterised, polled data verification |
 
-Optional extras: **PostgreSQL/MySQL** read-only data checks, **GitHub Actions** or **GitLab CI**, and **Allure** reports.
-
-Every generated project includes:
-
-- **Architecture**: page objects + components, API service objects, fixtures, data builders, path aliases
-- **Contract safety**: zod schemas validate every API response, and the environment config is validated at startup
-- **Stability**: auto-waiting and web-first assertions only, login once via `storageState` (with a warning in the report when the session expires within 30 minutes), worker-scoped API auth, unique data and automatic cleanup
-- **Hidden errors**: UI tests fail on uncaught exceptions in the page by default; tests that expect an error can opt out, and third-party noise can be ignored by pattern
-- **Guard rails**: type-aware ESLint (catches a missing `await`), Playwright/Jest plugin rules, Prettier, strict TypeScript
-- **Self-checks**: `scripts/audit.mjs` (anti-pattern scan) and `scripts/verify.sh` (format, lint, types, audit, tests, 3 stability runs); `npm run test:stability` runs a deeper 5-run check
-- **Reporting**: HTML + JUnit (+ Allure); sharded Playwright runs merged into one report
-- **CI**: quality job first, then the tests (Playwright split into 4 parallel shards), with artifacts kept on failure. Secrets reach only the test jobs, and the URLs and test-id attribute default to your scaffold choices, so the first run works before you set any repository variables
-- **Docs**: a project `README.md` and a `CLAUDE.md` so future AI work follows the same rules
+Every generated project also contains its own tools: `verify.sh` (quality gate), `audit.mjs` (anti-patterns),
+`triage.mjs`, `trace-matrix.mjs`, `openapi-gen.mjs` and `visual.sh`, plus a project `README.md` and `CLAUDE.md`
+so future AI work follows the same rules.
 
 ## Install
 
@@ -56,37 +56,27 @@ Start a new Claude Code session after installing.
 | Installed with | To update |
 |---|---|
 | Plugin | `/plugin marketplace update qa-automation-tools` |
-| `./install.sh --link` | `git pull` in this repo; the symlinks pick up the changes |
+| `./install.sh --link` | `git pull` in this repo, then run `./install.sh --link` again once (2.0 renamed the skill) |
 | `./install.sh` (copy) | `git pull`, then run `./install.sh` again |
 
 Projects generated earlier keep the templates they were created with.
 
 ## Use
 
-**Build a framework**
+Just ask:
 
 ```
-> Build a Playwright + TypeScript automation framework for https://shop.example.com and its API
-> /qa-automation-framework
+> Set up test automation for https://shop.example.com: UI and API, customer and admin roles, admin uses 2FA, GitHub Actions
+> Migrate our Cypress suite in ./cypress to Playwright
+> CI is red, the reports are in ./reports: what broke?
+> Generate contract tests from docs/openapi.yaml
+> Which requirements in docs/requirements.csv have no tests?
+> Review the tests I changed on this branch with the qa-automation-reviewer agent
 ```
 
-Claude asks about project type, login, database, CI and reporting. Then it scaffolds the project,
-explores the real app, writes a test plan, implements it flow by flow and runs the quality checks. At the end
-it reports what was built, the evidence that it works, any bugs found and what isn't covered.
-
-**Review tests**
-
-```
-> Review my tests with the qa-automation-reviewer agent
-> Use the qa-automation-reviewer to review the changes on this branch
-```
-
-**Run the scaffold yourself**
-
-```bash
-node skills/qa-automation-framework/scripts/scaffold.mjs            # interactive questions
-node skills/qa-automation-framework/scripts/scaffold.mjs --help     # all flags
-```
+For a new framework Claude asks two short rounds of questions (type, login and roles, 2FA, database, CI,
+browsers, visual, accessibility), plans the files, copies the templates, verifies them by hash and renders the
+project, then explores the real app, writes a risk-based plan, implements it flow by flow and runs the gates.
 
 **In a generated project** (run every command from the project root)
 
@@ -95,44 +85,51 @@ node skills/qa-automation-framework/scripts/scaffold.mjs --help     # all flags
 | `npm test` | Run all tests |
 | `npm run check` | Format check, lint, typecheck, anti-pattern audit |
 | `npm run verify` | `check` + tests + 3 stability runs: the definition of done |
-| `npm run test:stability` | Deeper flakiness check: 5 runs without retries |
+| `npm run triage` | Group the last run's failures by root cause, list flaky tests |
+| `npm run trace` | Requirements traceability matrix |
+| `npm run gen:api -- docs/openapi.yaml` | Regenerate the zod contract from the spec (`api:coverage` for coverage) |
+| `npm run test:visual` | Screenshot comparison in Docker (`test:visual:update` for new baselines) |
 | `npm run report` | Open the last HTML report (Playwright projects) |
 
-## How the skill checks its own work
+## How it checks its own work
 
 1. **Static gate**: Prettier, type-aware ESLint, `tsc`, anti-pattern audit
 2. **Behaviour**: each new spec is run, and failures are diagnosed from traces. Bugs in the app are reported, not hidden
-3. **Mutation sanity check**: key tests are shown to fail when the expected outcome changes
+3. **Mutation check**: key tests are shown to fail when the feature is broken
 4. **Stability**: the suite runs repeatedly with no retries, so any flaky result means the work isn't done
-5. **Self-review checklist**, then the **independent reviewer agent**. Blocker and Major findings are fixed
+5. **Traceability**: every P1 requirement verified, or listed as a gap with the reason
+6. **Independent review** by the reviewer agent; Blocker and Major findings are fixed
 
-It never makes a test pass by adding waits, retries, skips or weaker assertions.
+It never makes a test pass by adding waits, retries, skips, weaker assertions or higher diff tolerances.
+
+Before each release the templates are rendered in 9 option combinations, each through the static gate, and the
+skill is run against real applications (for example 95 tests green across 5 browsers on a public demo shop).
 
 ## Repository layout
 
 ```
 .claude-plugin/                 plugin + marketplace manifests
 agents/qa-automation-reviewer.md
-skills/qa-automation-framework/
-  SKILL.md                      workflow, rules, script reference
-  references/                   loaded when needed: discovery, architecture, test design, Playwright UI,
-                                Playwright API, Jest + Axios, DB verification, lint/format, reporting, CI,
-                                quality gates
+skills/qa-automation-pro/
+  SKILL.md                      modes, workflow, rules, script reference
+  references/                   loaded when needed: scaffolding, discovery, architecture, test design, Playwright
+                                UI/API, Jest + Axios, DB, auth (roles, sessions, MFA, SSO), OpenAPI contracts,
+                                visual/a11y/cross-browser, CI triage, requirements, migration, lint, reporting,
+                                CI, quality gates
   scripts/
-    scaffold.mjs                generates a project from templates (interactive or flags, --dry-run)
-    audit.mjs                   anti-pattern scan (--json, --strict)
-    explore.mjs                 maps pages (a11y tree, test ids, forms, XHR) when the MCP browser is not available;
-                                quote URLs that contain ? or &
-    verify.sh                   quality gate (--static, --quick, --repeat N, --strict)
-  templates/                    template layers: shared, playwright/{core,ui,api,e2e}, jest/core,
-                                api-common, db, ci/{github,gitlab}
+    render.mjs                  plan / build: verifies the copied templates and renders the project
+    explore.mjs                 maps pages (a11y tree, test ids, forms, XHR) when the MCP browser is not available
+    legacy-inventory.mjs        inventory and migration order of a legacy test suite
+  templates/                    template layers copied into generated projects
+skills/qa-test-reviewer/SKILL.md
 install.sh
 ```
 
 ## Requirements
 
-Node.js 20+ (24 recommended), npm and Claude Code. The Playwright MCP server is optional but recommended,
-so Claude can look at the real app: `claude mcp add playwright npx @playwright/mcp@latest`.
+Node.js 20+ (24 recommended), npm and Claude Code. Docker only for visual regression tests. The Playwright MCP
+server is optional but recommended, so Claude can look at the real app:
+`claude mcp add playwright npx @playwright/mcp@latest`.
 
-The scaffold installs the latest versions of all dependencies when it runs, and the quality gate checks
-that the generated project compiles and lints cleanly with them.
+Generated projects install the latest versions of their dependencies, and the quality gate checks that the
+project compiles and lints cleanly with them.

@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@fixtures": ["./src/fixtures/index.ts"],
+      "@config/*": ["./src/config/*"],
+      // @if ui && auth
+      "@auth/*": ["./src/auth/*"],
+      // @endif
+      // @if ui
+      "@pages/*": ["./src/pages/*"],
+      // @endif
+      // @if api
+      "@api/*": ["./src/api/*"],
+      "@schemas/*": ["./src/schemas/*"],
+      // @endif
+      "@data/*": ["./src/data/*"],
+      // @if db
+      "@db/*": ["./src/db/*"],
+      // @endif
+      "@utils/*": ["./src/utils/*"]
+    }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "test-results", "playwright-report", "blob-report", "reports"]
+}

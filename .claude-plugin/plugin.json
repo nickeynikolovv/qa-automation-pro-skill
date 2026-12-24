@@ -1,7 +1,24 @@
 {
   "name": "qa-automation",
-  "version": "1.0.0",
-  "description": "Build, verify and review professional test automation frameworks: Playwright + TypeScript (UI, UI+API), Jest + Axios (API), DB verification, ESLint, Prettier, reporting and CI. Includes a read-only QA reviewer agent.",
-  "author": { "name": "Nikolay Nikolov" },
-  "keywords": ["qa", "test-automation", "playwright", "typescript", "jest", "axios", "api-testing", "code-review"]
+  "version": "2.0.0",
+  "description": "Build, migrate, triage and review professional test automation: Playwright + TypeScript (UI, UI+API) or Jest + Axios (API) with multi-role and MFA login, OpenAPI contract tests, visual, accessibility and cross-browser suites, CI failure triage, requirements traceability, and Selenium/Cypress migration. Includes a read-only QA reviewer agent.",
+  "author": {
+    "name": "Nikolay Nikolov"
+  },
+  "keywords": [
+    "accessibility",
+    "api-testing",
+    "axios",
+    "ci",
+    "code-review",
+    "cypress-migration",
+    "jest",
+    "openapi",
+    "playwright",
+    "qa",
+    "selenium-migration",
+    "test-automation",
+    "typescript",
+    "visual-regression"
+  ]
 }

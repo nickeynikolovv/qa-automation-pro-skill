@@ -1,0 +1,3 @@
+id,title,priority,source
+# TODO(adapt): one row per requirement or acceptance criterion (Jira keys work as ids). Tag the tests that cover each one with @<id>, then run npm run trace.
+APP-1,Example: a registered user can sign in,P1,
