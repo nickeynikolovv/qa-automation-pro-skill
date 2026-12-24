@@ -1,11 +1,12 @@
 {
-  "name": "qa-automation-tools",
+  "name": "qa-automation-pro-skill",
+  "description": "QA automation skills for Claude Code: build, migrate, triage and review Playwright and Jest test suites.",
   "owner": {
     "name": "Nikolay Nikolov"
   },
   "plugins": [
     {
-      "name": "qa-automation",
+      "name": "qa-automation-pro-skill",
       "source": "./",
       "description": "QA automation skills (framework building, migration, CI triage, contracts, requirements traceability) and a read-only QA reviewer agent.",
       "version": "2.0.0"

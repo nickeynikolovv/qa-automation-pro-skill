@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the qa-automation-pro and qa-test-reviewer skills and the qa-automation-reviewer agent for Claude Code.
+# Installs the qa-automation-pro-skill and qa-test-reviewer skills and the qa-automation-reviewer agent for Claude Code.
 #
 # Usage:
 #   ./install.sh                     user level: ~/.claude (available in every project)
@@ -24,15 +24,16 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-SKILLS=(qa-automation-pro qa-test-reviewer)
+SKILLS=(qa-automation-pro-skill qa-test-reviewer)
 AGENT_SRC="$REPO_DIR/agents/qa-automation-reviewer.md"
 AGENT_DST="$TARGET/agents/qa-automation-reviewer.md"
-# Replaced by qa-automation-pro in 2.0: removed so the two never compete for the same requests.
-OLD_SKILL_DST="$TARGET/skills/qa-automation-framework"
+# Earlier names of the main skill: removed so two copies never compete for the same requests.
+OLD_SKILLS=(qa-automation-framework qa-automation-pro)
 
 remove_all() {
   for skill in "${SKILLS[@]}"; do rm -rf "${TARGET:?}/skills/$skill"; done
-  rm -rf "$AGENT_DST" "$OLD_SKILL_DST"
+  for old in "${OLD_SKILLS[@]}"; do rm -rf "${TARGET:?}/skills/$old"; done
+  rm -rf "$AGENT_DST"
 }
 
 if [[ $UNINSTALL -eq 1 ]]; then
@@ -52,10 +53,10 @@ for skill in "${SKILLS[@]}"; do
   fi
 done
 if [[ $LINK -eq 1 ]]; then ln -s "$AGENT_SRC" "$AGENT_DST"; else cp "$AGENT_SRC" "$AGENT_DST"; fi
-chmod +x "$TARGET/skills/qa-automation-pro/scripts/"*.mjs
+chmod +x "$TARGET/skills/qa-automation-pro-skill/scripts/"*.mjs
 
 echo "Installed into $TARGET"
-echo "  skill: qa-automation-pro         (/qa-automation-pro, or just ask Claude to build, migrate or fix tests)"
+echo "  skill: qa-automation-pro-skill   (/qa-automation-pro-skill, or just ask Claude to build, migrate or fix tests)"
 echo "  skill: qa-test-reviewer          (review without the agent, e.g. in other AI tools)"
 echo "  agent: qa-automation-reviewer    (ask Claude to review the tests with the qa-automation-reviewer agent)"
 echo "Restart Claude Code (or start a new session) to load them."

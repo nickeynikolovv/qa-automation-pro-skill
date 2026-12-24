@@ -6,12 +6,13 @@ way a senior QA engineer would, and proves its work with quality gates instead o
 
 | Component | What it does |
 |---|---|
-| **`qa-automation-pro`** skill | Builds and extends frameworks, migrates Selenium/Cypress/WebdriverIO suites, triages failing CI runs, generates contract tests from OpenAPI and maps requirements to tests |
+| **`qa-automation-pro-skill`** skill | Builds and extends frameworks, migrates Selenium/Cypress/WebdriverIO suites, triages failing CI runs, generates contract tests from OpenAPI and maps requirements to tests |
 | **`qa-automation-reviewer`** agent | A read-only reviewer for test code. It runs the checks, verifies every finding and returns a prioritised report with fixes and a scorecard |
 | **`qa-test-reviewer`** skill | The same review as a skill, for tools without agents |
 
-> **Upgrading from 1.x:** the `qa-automation-framework` skill is now `qa-automation-pro`, which does everything it
-> did and more. Re-run `./install.sh` (it removes the old skill) or update the plugin.
+> **Upgrading:** the main skill is now called `qa-automation-pro-skill` (it was `qa-automation-framework` in 1.x),
+> and the plugin is `qa-automation-pro-skill@qa-automation-pro-skill`. Re-run `./install.sh` (it removes the old
+> skill), or uninstall the old plugin and install the new one (see Install).
 
 ## What it can do
 
@@ -36,7 +37,7 @@ so future AI work follows the same rules.
 
 ```
 /plugin marketplace add nickeynikolovv/qa-automation-pro-skill
-/plugin install qa-automation@qa-automation-tools
+/plugin install qa-automation-pro-skill@qa-automation-pro-skill
 ```
 
 **Option 2: install script**
@@ -55,7 +56,7 @@ Start a new Claude Code session after installing.
 
 | Installed with | To update |
 |---|---|
-| Plugin | `/plugin marketplace update qa-automation-tools` |
+| Plugin | `/plugin marketplace update qa-automation-pro-skill` |
 | `./install.sh --link` | `git pull` in this repo, then run `./install.sh --link` again once (2.0 renamed the skill) |
 | `./install.sh` (copy) | `git pull`, then run `./install.sh` again |
 
@@ -109,7 +110,7 @@ only on retry is reported as flaky by `npm run triage`, and the local stability 
 ```
 .claude-plugin/                 plugin + marketplace manifests
 agents/qa-automation-reviewer.md
-skills/qa-automation-pro/
+skills/qa-automation-pro-skill/
   SKILL.md                      modes, workflow, rules, script reference
   references/                   loaded when needed: scaffolding, discovery, architecture, test design, Playwright
                                 UI/API, Jest + Axios, DB, auth (roles, sessions, MFA, SSO), OpenAPI contracts,
@@ -132,3 +133,7 @@ server is optional but recommended, so Claude can look at the real app:
 
 Generated projects install the latest versions of their dependencies, and the quality gate checks that the
 project compiles and lints cleanly with them.
+
+## License
+
+[MIT](LICENSE): free to use, change and share.
