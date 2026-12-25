@@ -19,7 +19,7 @@ way a senior QA engineer would, and proves its work with quality gates instead o
 | You ask for... | You get |
 |---|---|
 | A new framework | Playwright + TypeScript (UI, UI+API) or Jest + Axios (API): page objects, fixtures, validated config, type-aware ESLint, Prettier, GitHub Actions or GitLab CI, HTML/JUnit/Allure reports |
-| Real-world login | Several roles, sessions once per run or per worker, two-factor login with authenticator (TOTP) codes, warnings for sessions that expire mid-run, guidance for SSO, CAPTCHA and lockouts |
+| Real-world login | Several roles, sessions once per run or per worker, two-factor login with authenticator (TOTP) codes for all or only some roles, also on sites that accept each code only once, warnings for sessions that expire mid-run, guidance for SSO, CAPTCHA and lockouts |
 | API contracts | Zod schemas and an operations map generated from an OpenAPI 3.0/3.1 spec, contract tests, an API coverage report |
 | Visual, accessibility, browsers | Screenshot tests in the pinned Playwright Docker image, a WCAG 2.1 AA suite with a report, Firefox, WebKit and mobile projects |
 | A red CI run explained | Failures grouped by root cause, flaky tests found across runs, a summary in the CI job page |
@@ -30,6 +30,14 @@ way a senior QA engineer would, and proves its work with quality gates instead o
 Every generated project also contains its own tools: `verify.sh` (quality gate), `audit.mjs` (anti-patterns),
 `triage.mjs` and `trace-matrix.mjs`, plus `openapi-gen.mjs` in API projects and `visual.sh` in visual projects. A
 project `README.md` and `CLAUDE.md` make future AI work follow the same rules.
+
+**Works in an existing repo.** Your README, LICENSE and `.gitignore` entries are kept (the test guide then goes to
+`TESTING.md`). If the folder already has other project files, use a subfolder such as `e2e/`: the GitHub Actions workflow
+still goes to the top folder of the repo, where GitHub looks for it.
+
+**Keeps login passwords out of CI reports.** Projects with a login don't record traces in CI, because traces contain
+request data and cookies. Projects made with 2.0.0 don't have this yet: ask Claude to apply the 2.0.1 login and trace
+changes, and change the test password if other people could open your CI reports.
 
 ## Install
 
@@ -57,8 +65,8 @@ Start a new Claude Code session after installing.
 | Installed with | To update |
 |---|---|
 | Plugin | In a terminal, run the two commands below, then start a new session |
-| `./install.sh --link` | `git pull` in this repo, then run `./install.sh --link` again once (2.0 renamed the skill) |
-| `./install.sh` (copy) | `git pull`, then run `./install.sh` again |
+| `./install.sh --link` | `git pull` in this repo, then start a new session |
+| `./install.sh` (copy) | `git pull`, run `./install.sh` again, then start a new session |
 
 ```bash
 claude plugin marketplace update qa-automation-pro-skill                   # fetch the latest catalog
@@ -67,8 +75,8 @@ claude plugin update qa-automation-pro-skill@qa-automation-pro-skill       # ins
 
 Projects generated earlier keep the templates they were created with.
 
-**From version 1.x:** the main skill was called `qa-automation-framework`. Run `./install.sh` again (it removes the old
-skill), or uninstall the old plugin and install the new one.
+**From version 1.x:** the main skill was called `qa-automation-framework`. Run `./install.sh` again, with
+`--link` if you used it before (it removes the old skill), or uninstall the old plugin and install the new one.
 
 **Uninstall**
 
@@ -90,6 +98,9 @@ Just ask:
 > Review the tests I changed on this branch with the qa-automation-reviewer agent
 ```
 
+To be sure a new project gets an independent review, add: *"When you're done, review the tests with the
+qa-automation-reviewer agent and fix what it finds."*
+
 For a new framework Claude asks two short rounds of questions (type, login, database, CI; then extras, roles,
 sessions and reports) and for the app's URL, plans the files, copies the templates, verifies them by hash and renders the
 project, then explores the real app, writes a risk-based plan, implements it flow by flow and runs the gates.
@@ -103,8 +114,8 @@ project, then explores the real app, writes a risk-based plan, implements it flo
 | `npm run verify` | `check` + tests + 3 stability runs: the definition of done |
 | `npm run triage` | Group the last run's failures by root cause, list flaky tests |
 | `npm run trace` | Requirements traceability matrix |
-| `npm run gen:api -- docs/openapi.yaml` | Regenerate the zod contract from the spec (`api:coverage` for coverage) |
-| `npm run test:visual` | Screenshot comparison in Docker (`test:visual:update` for new baselines) |
+| `npm run gen:api -- docs/openapi.yaml` | API projects: regenerate the zod contract from the spec (`api:coverage` for coverage) |
+| `npm run test:visual` | Visual projects: screenshot comparison in Docker (`test:visual:update` for new baselines) |
 | `npm run report` | Open the last HTML report (Playwright projects) |
 
 ## How it checks its own work
@@ -114,7 +125,8 @@ project, then explores the real app, writes a risk-based plan, implements it flo
 3. **Mutation check**: key tests are shown to fail when the feature is broken
 4. **Stability**: the suite runs repeatedly with no retries, so any flaky result means the work isn't done
 5. **Traceability**: every P1 requirement verified, or listed as a gap with the reason
-6. **Independent review** by the reviewer agent; Blocker and Major findings are fixed
+6. **Independent review** by the reviewer agent; Blocker and Major findings are fixed. Claude may skip this step to save
+   usage unless you ask for it (see [Use](#use)), and says so in its summary
 
 It never makes a test pass by adding waits, retries, skips, weaker assertions or higher diff tolerances.
 Generated CI configs do allow up to 2 retries, so one unlucky run doesn't block a merge. But a test that passes
@@ -154,9 +166,16 @@ tested on macOS; not tested on Windows yet.
 
 ## Time and cost
 
-A new framework takes minutes, not seconds, because Claude explores the app, runs the tests several times and
-reviews the result. As an example, a small UI project (login, cart and accessibility, 9 tests) took about 6 minutes
-and used $1.74 of Claude usage at API prices. Larger apps and migrations take longer. The skill itself is free.
+A job takes minutes, not seconds, because Claude explores the app, runs the tests several times and checks the result.
+Two real examples, with usage at API prices:
+
+| Job | Time | Claude usage |
+|---|---|---|
+| New UI project: login, cart and accessibility (9 tests, plus the login step) | about 6 min | $1.74 |
+| Small Cypress migration (4 tests) | about 5 min | $0.99 |
+
+Larger apps and suites take longer. The skill itself is free. With a Claude subscription, this normally counts towards
+your plan's limits instead of being billed separately.
 
 ## Questions and problems
 
