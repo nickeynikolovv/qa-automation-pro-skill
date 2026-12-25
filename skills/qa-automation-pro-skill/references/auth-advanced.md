@@ -25,7 +25,7 @@ test.describe('admin settings', () => {
 | Use when | tests only read account state | tests change account state (settings, cart), or sessions are short |
 | Cost | fastest | one login per worker per role |
 
-The setup project annotates a **warning** when a session cookie expires within 10 minutes. Runs longer than
+The setup project annotates a **warning** when a session cookie expires within 5 minutes. Runs longer than
 that fail late with login redirects that look like flakiness. Fixes in order of preference: per-worker
 sessions, sharding (shorter runs), a longer session lifetime in the test environment. Rewriting cookie
 expiry (`expires: -1`) only works when the app checks the session in the browser; a server ends its session

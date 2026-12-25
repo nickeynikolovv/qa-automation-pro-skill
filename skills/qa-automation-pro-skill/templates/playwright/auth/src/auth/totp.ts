@@ -1,6 +1,7 @@
 // @if mfa
 import { createHash, createHmac } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { setTimeout as untilNextCode } from 'node:timers/promises';
 import { test } from '@playwright/test';
 
@@ -39,16 +40,17 @@ export function totp(secret: string, options: TotpOptions = {}): string {
 }
 
 const PERIOD_MS = 30_000;
+const AUTH_DIR = resolve(__dirname, '../../.auth');
 
 /** Marks a code as used, for all workers. Returns false when another login already took it. */
 function claimCode(account: string, step: number): boolean {
-  mkdirSync('.auth', { recursive: true });
-  for (const file of readdirSync('.auth')) {
+  mkdirSync(AUTH_DIR, { recursive: true });
+  for (const file of readdirSync(AUTH_DIR)) {
     const used = /^totp-\w+-(\d+)$/.exec(file);
-    if (used && Number(used[1]) < step - 10) rmSync(`.auth/${file}`, { force: true }); // audit-ignore: deletes a file
+    if (used && Number(used[1]) < step - 10) rmSync(join(AUTH_DIR, file), { force: true }); // audit-ignore: deletes a file
   }
   try {
-    writeFileSync(`.auth/totp-${account}-${step}`, '', { flag: 'wx' });
+    writeFileSync(join(AUTH_DIR, `totp-${account}-${step}`), '', { flag: 'wx' });
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;

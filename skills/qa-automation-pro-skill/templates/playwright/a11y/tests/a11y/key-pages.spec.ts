@@ -14,9 +14,9 @@ test.describe('Accessibility: WCAG 2.1 A/AA', { tag: '@a11y' }, () => {
       await page.goto(keyPage.path);
       await expect(keyPage.ready(page)).toBeVisible();
 
-      const violations = await scanAccessibility(page);
+      const { violations, incomplete } = await scanAccessibility(page);
       await testInfo.attach(`a11y-${keyPage.name}.md`, {
-        body: toMarkdownReport(keyPage.name, violations, KNOWN_VIOLATIONS),
+        body: toMarkdownReport(keyPage.name, violations, incomplete, KNOWN_VIOLATIONS),
         contentType: 'text/markdown',
       });
 

@@ -33,8 +33,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: {{SUBDIR_PREFIX}}.nvmrc
           cache: npm
@@ -79,8 +79,8 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # @endif
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: {{SUBDIR_PREFIX}}.nvmrc
           cache: npm
@@ -103,7 +103,7 @@ jobs:
         run: node scripts/triage.mjs reports/junit.xml reports/results.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Upload blob report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-report-${{ matrix.shard }}
           path: {{SUBDIR_PREFIX}}blob-report
@@ -111,7 +111,7 @@ jobs:
       # @if allure
       - name: Upload Allure results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: allure-results-${{ matrix.shard }}
           path: {{SUBDIR_PREFIX}}allure-results
@@ -125,8 +125,8 @@ jobs:
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: {{SUBDIR_PREFIX}}.nvmrc
           cache: npm
@@ -134,7 +134,7 @@ jobs:
           cache-dependency-path: {{SUBDIR_PREFIX}}package-lock.json
           # @endif
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: {{SUBDIR_PREFIX}}all-blob-reports
           pattern: blob-report-*
@@ -148,12 +148,12 @@ jobs:
         run: node scripts/triage.mjs reports/junit.xml reports/results.json --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Requirements traceability
         run: node scripts/trace-matrix.mjs --results reports/junit.xml && cat reports/traceability.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: {{SUBDIR_PREFIX}}playwright-report
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: junit-results
           path: |
@@ -163,14 +163,14 @@ jobs:
             {{SUBDIR_PREFIX}}reports/traceability.md
           retention-days: 14
       # @if allure
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: {{SUBDIR_PREFIX}}allure-results
           pattern: allure-results-*
           merge-multiple: true
       - name: Generate Allure report
         run: npx allure generate ./allure-results -o allure-report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: allure-report
           path: {{SUBDIR_PREFIX}}allure-report
@@ -192,8 +192,8 @@ jobs:
       {{EXTRA_AUTH_CI_SECRETS}}
       # @endif
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: {{SUBDIR_PREFIX}}.nvmrc
           cache: npm
@@ -205,7 +205,7 @@ jobs:
         run: bash scripts/visual.sh
       - name: Upload diffs
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-diffs
           path: {{SUBDIR_PREFIX}}test-results/
@@ -237,8 +237,8 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # @endif
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: {{SUBDIR_PREFIX}}.nvmrc
           cache: npm
@@ -255,7 +255,7 @@ jobs:
         run: node scripts/trace-matrix.mjs --results reports/junit.xml && cat reports/traceability.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |

@@ -25,6 +25,8 @@ Rules:
 `tests/a11y/key-pages.spec.ts` scans each key page (WCAG 2.0/2.1 A and AA via axe-core), attaches a Markdown
 report, and fails on serious or critical violations that are not in `known-violations.ts`.
 - Add each key page with a `ready` locator, so the scan runs on the rendered page, not a spinner.
+- Checks axe could not decide (often colour contrast) are listed in the report and don't fail the test: look at them
+  yourself and tell the user.
 - Accept a known issue only with a ticket id in `known-violations.ts`; remove the entry when fixed.
 - Scan states too (open modal, error messages shown): automated checks find about a third of WCAG issues. Keep
   manual checks for keyboard flow, focus order and screen-reader wording in the test plan.

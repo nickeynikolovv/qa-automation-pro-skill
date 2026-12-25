@@ -12,18 +12,18 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 // MANIFEST:BEGIN (generated: layer -> file:hash)
 const MANIFEST = {
-  'shared': 'CLAUDE.md:efabf574 README.md:56cb89cc docs/requirements.csv:cad625ac dot-editorconfig:84d865eb dot-env.example:563be853 dot-gitignore:75999354 dot-nvmrc:c2356069 dot-prettierignore:e1daddc5 dot-prettierrc.json:1883cbfd package.tmpl.json:f667f65e scripts/audit.mjs:8fb718f9 scripts/trace-matrix.mjs:07f72612 scripts/triage.mjs:6a211448 scripts/verify.sh:890ab619 src/config/env.ts:8b173c68 src/data/builders/user.builder.ts:7c1e1ce5',
-  'playwright/core': 'eslint.config.mjs:31e51d0c playwright.config.ts:67a639df src/fixtures/index.ts:2b6f391b tsconfig.json:f74c3fde',
-  'playwright/ui': 'src/pages/BasePage.ts:d26d74eb src/pages/HomePage.ts:582d80ac src/pages/LoginPage.ts:62b99ada src/pages/components/BaseComponent.ts:ba84b127 src/pages/components/HeaderComponent.ts:0e55c06e src/utils/a11y.ts:786e465a tests/ui/home.spec.ts:93e64cf0 tests/ui/login.spec.ts:afebb1b3',
-  'playwright/auth': 'src/auth/login.ts:9aa9cda9 src/auth/session.ts:a4ac1114 src/auth/totp.ts:7fb224fe src/config/roles.ts:b56c319c tests/setup/auth.setup.ts:71a0b388 tests/unit/totp.spec.ts:a119eedf',
+  'shared': 'CLAUDE.md:1cfee54b README.md:81b89557 docs/requirements.csv:cad625ac dot-editorconfig:84d865eb dot-env.example:563be853 dot-gitignore:75999354 dot-nvmrc:c2356069 dot-prettierignore:e1daddc5 dot-prettierrc.json:1883cbfd package.tmpl.json:f667f65e scripts/audit.mjs:8fb718f9 scripts/trace-matrix.mjs:07f72612 scripts/triage.mjs:6a211448 scripts/verify.sh:890ab619 src/config/env.ts:8b173c68 src/data/builders/user.builder.ts:7c1e1ce5',
+  'playwright/core': 'eslint.config.mjs:31e51d0c playwright.config.ts:67a639df src/fixtures/index.ts:091618f6 tsconfig.json:f74c3fde',
+  'playwright/ui': 'src/pages/BasePage.ts:d26d74eb src/pages/HomePage.ts:582d80ac src/pages/LoginPage.ts:62b99ada src/pages/components/BaseComponent.ts:ba84b127 src/pages/components/HeaderComponent.ts:0e55c06e src/utils/a11y.ts:41548e47 tests/ui/home.spec.ts:32b9aa00 tests/ui/login.spec.ts:afebb1b3',
+  'playwright/auth': 'src/auth/login.ts:9aa9cda9 src/auth/session.ts:431183b1 src/auth/totp.ts:d4d789a9 src/config/roles.ts:9f3935de tests/setup/auth.setup.ts:a8d41c63 tests/unit/totp.spec.ts:a119eedf',
   'playwright/api': 'src/api/BaseApi.ts:dd80304f src/api/UsersApi.ts:60632b46 src/api/auth.ts:3664fbb3 src/api/responses.ts:c532a210 tests/api/users.api.spec.ts:01d07fc4',
   'playwright/e2e': 'tests/e2e/user-journey.spec.ts:06201d6f',
   'playwright/visual': 'scripts/visual.sh:318808b9 tests/visual/pages.spec.ts:e65a6aa4',
-  'playwright/a11y': 'tests/a11y/key-pages.spec.ts:ba6527de tests/a11y/known-violations.ts:88886c12',
+  'playwright/a11y': 'tests/a11y/key-pages.spec.ts:ee2b0db1 tests/a11y/known-violations.ts:88886c12',
   'jest/core': 'eslint.config.mjs:55528175 jest.config.mjs:9a3f860a src/clients/HttpClient.ts:cb36fbba src/services/AuthService.ts:4eaebf30 src/services/BaseService.ts:557adcf6 src/services/UsersService.ts:bcae97dd src/utils/poll.ts:4b778637 tests/api/users.test.ts:894705b2 tests/support/api.ts:133d8b06 tests/support/jest.setup.ts:ba2e662a tests/support/matchers.d.ts:067d277b tsconfig.json:18168678',
   'api-common': 'scripts/openapi-gen.mjs:ba26ab89 src/schemas/auth.schema.ts:d25f609e src/schemas/user.schema.ts:a80882cf src/utils/schema.ts:78e7b968',
   'db': 'src/db/DbClient.ts:8ca0f9a9 src/db/queries/users.queries.ts:aa208b17',
-  'ci/github': 'dot-github/workflows/tests.yml:a9b24e75',
+  'ci/github': 'dot-github/workflows/tests.yml:732144c3',
   'ci/gitlab': 'dot-gitlab-ci.yml:265fe36f',
 };
 // MANIFEST:END

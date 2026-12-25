@@ -25,7 +25,7 @@ These rules apply to every test and helper you write or change in this project.
 - `src/db/`: read-only database client; SQL lives in `src/db/queries/`, never in tests.
 <!-- @endif -->
 <!-- @if ui && auth -->
-- `src/auth/` + `src/config/roles.ts`: login per role ({{ROLE_LIST}}). Tests start signed in as the default role; switch with `test.use({ role: 'admin' })`. Login tests opt out with `test.use({ storageState: { cookies: [], origins: [] } })`. Sessions are saved <!-- @if worker -->per worker (fixture `sessions`)<!-- @endif --><!-- @if !worker -->once per run by the setup project<!-- @endif -->; a setup warning about a short session means long runs will hit expired sessions.
+- `src/auth/` + `src/config/roles.ts`: login per role ({{ROLE_LIST}}). Tests start signed in as the default role; switch to another role from `ROLES` with `test.use({ role: '<name>' })`. Login tests opt out with `test.use({ storageState: { cookies: [], origins: [] } })`. Sessions are saved <!-- @if worker -->per worker (fixture `sessions`)<!-- @endif --><!-- @if !worker -->once per run by the setup project<!-- @endif -->; a setup warning about a short session means long runs will hit expired sessions.
 <!-- @endif -->
 <!-- @if api -->
 - `src/schemas/generated/`: generated from the OpenAPI spec by `npm run gen:api` (never edit by hand). Hand-written schemas stay beside it.

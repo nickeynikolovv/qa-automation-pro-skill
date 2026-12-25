@@ -1,6 +1,6 @@
 {
   "name": "qa-automation-pro-skill",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Build, migrate, triage and review professional test automation: Playwright + TypeScript (UI, UI+API) or Jest + Axios (API) with multi-role and MFA login, OpenAPI contract tests, visual, accessibility and cross-browser suites, CI failure triage, requirements traceability, and Selenium/Cypress migration. Includes a read-only QA reviewer agent.",
   "author": {
     "name": "Nikolay Nikolov"

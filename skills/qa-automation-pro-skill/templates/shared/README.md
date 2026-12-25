@@ -14,6 +14,22 @@ npx playwright install --with-deps chromium
 cp .env.example .env   # then fill in the values
 ```
 
+<!-- @if github && auth || github && db -->
+## CI secrets (GitHub Actions)
+
+Before the first push, open the repository on GitHub, go to Settings > Secrets and variables > Actions and add these
+secrets: <!-- @if auth -->`TEST_USERNAME, TEST_PASSWORD{{EXTRA_AUTH_CI_NAMES}}`<!-- @endif --><!-- @if auth && db -->, <!-- @endif --><!-- @if db -->`DATABASE_URL`<!-- @endif -->.
+Without them the tests fail in CI. Pull requests from forks don't receive secrets, so their tests fail too.
+
+<!-- @endif -->
+<!-- @if gitlab && auth || gitlab && db -->
+## CI variables (GitLab)
+
+Before the first push, open the project on GitLab, go to Settings > CI/CD > Variables and add these
+variables: <!-- @if auth -->`TEST_USERNAME, TEST_PASSWORD{{EXTRA_AUTH_CI_NAMES}}`<!-- @endif --><!-- @if auth && db -->, <!-- @endif --><!-- @if db -->`DATABASE_URL`<!-- @endif -->.
+Mask the secret ones. Without them the tests fail in CI.
+
+<!-- @endif -->
 ## Running tests
 
 | Command | What it does |
@@ -103,8 +119,8 @@ scripts/            verify.sh (quality gate), audit.mjs (anti-pattern scan), tri
 - **Independent tests**: <!-- @if ui -->a fresh browser context per test<!-- @endif --><!-- @if ui && api -->, <!-- @endif --><!-- @if api -->unique data and automatic cleanup through the API<!-- @endif -->, so the suite runs fully parallel.
 - **Strict quality gate**: type-aware ESLint (catches missing `await`), Prettier, strict TypeScript and an anti-pattern audit run in CI before the tests.
 <!-- @if github -->
-- **CI** (GitHub Actions): quality job, then tests<!-- @if pw --> in parallel jobs, merged into one HTML report<!-- @endif -->; JUnit results uploaded.
+- **CI** (GitHub Actions): quality job, then tests<!-- @if pw && mfa --> in one job (each 2FA code works only once), with an HTML report<!-- @endif --><!-- @if pw && !mfa --> in parallel jobs, merged into one HTML report<!-- @endif -->; JUnit results uploaded.
 <!-- @endif -->
 <!-- @if gitlab -->
-- **CI** (GitLab): quality stage, then tests<!-- @if pw --> in parallel jobs, merged into one HTML report<!-- @endif -->; JUnit shown in merge requests.
+- **CI** (GitLab): quality stage, then tests<!-- @if pw && mfa --> in one job (each 2FA code works only once), with an HTML report<!-- @endif --><!-- @if pw && !mfa --> in parallel jobs, merged into one HTML report<!-- @endif -->; JUnit shown in merge requests.
 <!-- @endif -->

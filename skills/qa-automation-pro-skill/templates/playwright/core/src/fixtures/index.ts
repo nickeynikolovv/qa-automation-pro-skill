@@ -46,7 +46,7 @@ type TestFixtures = {
   /** Page errors to ignore, e.g. from third-party widgets you don't own: `test.use({ ignoredPageErrors: [/hotjar/i] })`. */
   ignoredPageErrors: RegExp[];
   // @if auth
-  /** Account the test runs as (signed in already). Switch per file or describe: `test.use({ role: 'admin' })`. */
+  /** Account the test runs as (signed in already). Switch per file or describe: `test.use({ role: '<name>' })`. */
   role: Role;
   // @endif
   homePage: HomePage;

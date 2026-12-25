@@ -15,7 +15,7 @@ test.describe('Home page', () => {
   // @if !a11y
 
   test('has no WCAG A/AA accessibility violations', { tag: '@a11y' }, async ({ page }) => {
-    const violations = await scanAccessibility(page);
+    const { violations } = await scanAccessibility(page);
 
     expect(violations, formatViolations(violations)).toEqual([]);
   });

@@ -1,5 +1,5 @@
 /** Warn when a saved session lasts less than this: long suites and stability runs can outlive it. */
-export const SHORT_SESSION_MINUTES = 10;
+export const SHORT_SESSION_MINUTES = 5;
 
 type Annotation = { type: string; description: string };
 
