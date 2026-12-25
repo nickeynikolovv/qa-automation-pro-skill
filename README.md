@@ -4,6 +4,10 @@ This repo adds two **skills** and a **reviewer agent** to [Claude Code](https://
 Claude builds professional test automation, migrates legacy suites, explains red CI runs and reviews test code the
 way a senior QA engineer would, and proves its work with quality gates instead of claiming it.
 
+<p align="center">
+  <img src="docs/demo.gif" alt="How it works: install with two commands, ask in plain words, Claude builds the framework and runs the quality checks, then you run the suite" width="720">
+</p>
+
 | Component | What it does |
 |---|---|
 | **`qa-automation-pro-skill`** skill | Builds and extends frameworks, migrates Selenium/Cypress/WebdriverIO suites, triages failing CI runs, generates contract tests from OpenAPI and maps requirements to tests |
