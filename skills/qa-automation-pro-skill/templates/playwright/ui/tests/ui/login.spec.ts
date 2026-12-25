@@ -3,7 +3,11 @@ import { test, expect } from '@fixtures';
 import { env } from '@config/env';
 import { buildUser } from '@data/builders/user.builder';
 // @if mfa
+// @if mfadefault
+import { freshTotp, totp } from '@auth/totp';
+// @else
 import { totp } from '@auth/totp';
+// @endif
 // @endif
 
 // Deliberately invalid credentials (constants keep the intent explicit).
@@ -21,7 +25,7 @@ test.describe('Login', () => {
   test('logs in with valid credentials', { tag: '@smoke' }, async ({ page, loginPage, homePage }) => {
     await loginPage.login(env.TEST_USERNAME, env.TEST_PASSWORD);
     // @if mfadefault
-    await loginPage.submitOneTimeCode(totp(env.TEST_TOTP_SECRET));
+    await loginPage.submitOneTimeCode(await freshTotp(env.TEST_TOTP_SECRET));
     // @endif
 
     await expect(homePage.header.userMenu).toBeVisible();

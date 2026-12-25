@@ -3,7 +3,7 @@ import { ROLES, type Role } from '@config/roles';
 import { HomePage } from '@pages/HomePage';
 import { LoginPage } from '@pages/LoginPage';
 // @if mfa
-import { totp } from './totp';
+import { freshTotp } from './totp';
 // @endif
 
 /**
@@ -15,11 +15,14 @@ export async function logIn(page: Page, role: Role): Promise<void> {
   const loginPage = new LoginPage(page);
   await loginPage.goto();
   await loginPage.login(account.username, account.password);
-  // @if mfa
-  // Only roles with a TOTP secret get the code step. Generated at the last moment, so it is valid for as long as possible.
-  if ('totpSecret' in account) await loginPage.submitOneTimeCode(totp(account.totpSecret));
-  // @endif
   try {
+    // @if mfa
+    // Only roles with a TOTP secret get the code step. Generated once the field is there, so it is still valid.
+    if ('totpSecret' in account) {
+      await loginPage.oneTimeCodeInput.waitFor({ timeout: 15_000 });
+      await loginPage.submitOneTimeCode(await freshTotp(account.totpSecret));
+    }
+    // @endif
     await new HomePage(page).header.userMenu.waitFor();
   } catch (error) {
     throw new Error(

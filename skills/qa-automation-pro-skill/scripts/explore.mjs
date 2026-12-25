@@ -10,13 +10,14 @@
  *
  *   --login                log in first through a standard form (fields found by role/label), then explore.
  *                          Credentials come from .env or the environment, never from the command line:
- *                          TEST_USERNAME / TEST_PASSWORD
- *   --role                 use TEST_<ROLE>_USERNAME / TEST_<ROLE>_PASSWORD instead (needs --login)
+ *                          TEST_USERNAME / TEST_PASSWORD, plus TEST_TOTP_SECRET when the account uses 2FA
+ *   --role                 use TEST_<ROLE>_USERNAME / _PASSWORD / _TOTP_SECRET instead (needs --login)
  *   --attr                 test-id attribute to list (default: tries data-testid, data-test, data-qa, data-cy)
  *
  * Read the output, then write locators in this order: getByRole(name) > getByLabel/Text > getByTestId > CSS.
  */
-import { existsSync } from 'node:fs';
+import { createHash, createHmac } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -39,16 +40,85 @@ if (args.some((arg) => /^--(user|pass)(=|$)/.test(arg))) {
 
 let username = '';
 let password = '';
+let secret = '';
+const prefix = option('role') ? `TEST_${option('role').toUpperCase()}_` : 'TEST_';
 if (option('login')) {
   // Variables already set in the environment win over .env.
   if (existsSync('.env')) process.loadEnvFile('.env');
-  const prefix = option('role') ? `TEST_${option('role').toUpperCase()}_` : 'TEST_';
   username = process.env[`${prefix}USERNAME`] ?? '';
   password = process.env[`${prefix}PASSWORD`] ?? '';
+  secret = (process.env[`${prefix}TOTP_SECRET`] ?? '').toUpperCase().replace(/[\s=-]/g, '');
   if (!username || !password) {
     console.error(`Fill ${prefix}USERNAME and ${prefix}PASSWORD in .env first (run this from the project root; leave out --role for the default account).`);
     process.exit(2);
   }
+}
+
+/**
+ * An authenticator-app code (RFC 6238) no other login has used: many sites accept each code only once. Shares the
+ * list of used codes in .auth/ with src/auth/totp.ts of generated projects.
+ */
+async function freshTotp() {
+  const account = createHash('sha256').update(secret).digest('hex').slice(0, 16);
+  if (existsSync('.gitignore')) mkdirSync('.auth', { recursive: true });
+  for (;;) {
+    const step = Math.floor(Date.now() / 30_000);
+    const left = (step + 1) * 30_000 - Date.now();
+    try {
+      if (left > 2_000) {
+        if (existsSync('.auth')) writeFileSync(`.auth/totp-${account}-${step}`, '', { flag: 'wx' });
+        return totp(step);
+      }
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      console.info(`The current 2FA code was already used: waiting ${Math.ceil(left / 1000)} s for the next one.`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, left + 100));
+  }
+}
+
+function totp(step) {
+  const bits = [...secret].map((char) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const hmac = createHmac('sha1', key).update(counter).digest();
+  return String((hmac.readUInt32BE(hmac[hmac.length - 1] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+
+/** Logs in through a standard form. Returns what went wrong, or undefined when signed in. */
+async function logIn(page) {
+  const passwordField = page.getByLabel(/password/i).or(page.locator('input[type="password"]')).first();
+  const codeName = /one.?time|verification|authenticat|security code|\botp\b|2fa|\bdigit|^(enter )?(the |your )?code/i;
+  const codeField = page.getByRole('textbox', { name: codeName }).or(page.locator('input[autocomplete="one-time-code"]')).first();
+  const says = async () => {
+    const texts = (await page.getByRole('alert').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
+    return texts.length > 0 ? ` The page says: "${texts.join(' ')}"` : '';
+  };
+  const reached = (locator, state, timeout) => locator.waitFor({ state, timeout }).then(() => true, () => false);
+
+  await page.goto(option('login'));
+  await page.getByRole('textbox').first().fill(username);
+  await passwordField.fill(password);
+  await page.getByRole('button', { name: /log ?in|sign ?in|submit/i }).first().click();
+  const moved = await Promise.any([
+    passwordField.waitFor({ state: 'hidden', timeout: 10_000 }),
+    codeField.waitFor({ timeout: 10_000 }),
+  ]).then(() => true, () => false);
+  if (!moved) return `Login failed: still on the login form. Check ${prefix}USERNAME and ${prefix}PASSWORD in .env.${await says()}`;
+  await page.waitForLoadState('load');
+
+  if (await reached(codeField, 'visible', 2_000)) {
+    if (!secret) return `This account needs a 2FA code. Add its authenticator key to .env as ${prefix}TOTP_SECRET (SMS and email codes are not supported).`;
+    if (!/^[A-Z2-7]{8,}$/.test(secret)) return `${prefix}TOTP_SECRET is not an authenticator key. Use the key behind the QR code, not a 6-digit code.`;
+    await codeField.click();
+    await page.keyboard.type(await freshTotp()); // typed, so forms with one box per digit work too
+    // Some forms submit by themselves after the last digit.
+    await page.getByRole('button', { name: /verify|continue|confirm|submit|log ?in|sign ?in/i }).first().click({ timeout: 2_000 }).catch(() => {});
+    if (!(await reached(codeField, 'hidden', 10_000))) return `The 2FA code was not accepted. Check ${prefix}TOTP_SECRET in .env and the computer's clock.${await says()}`;
+    await page.waitForLoadState('load');
+  }
+  return undefined;
 }
 
 let chromium;
@@ -71,11 +141,12 @@ page.on('request', (request) => {
 
 try {
   if (option('login')) {
-    await page.goto(option('login'));
-    await page.getByRole('textbox').first().fill(username);
-    await page.getByLabel(/password/i).or(page.locator('input[type="password"]')).first().fill(password);
-    await page.getByRole('button', { name: /log ?in|sign ?in|submit/i }).first().click();
-    await page.waitForLoadState('load');
+    const problem = await logIn(page);
+    if (problem) {
+      console.error(problem);
+      await browser.close();
+      process.exit(1);
+    }
     console.info(`Logged in, now at ${page.url()}`);
   }
 

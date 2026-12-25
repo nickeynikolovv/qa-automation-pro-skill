@@ -178,6 +178,13 @@ const RULES = [
   },
   // ---- Security and data ----
   {
+    id: 'secret-in-report',
+    severity: 'error',
+    applies: isSource,
+    pattern: /\.(fill|pressSequentially|type)\(\s*[^)]*(password|passwd|secret)\b/i,
+    message: 'fill() writes the value into the report. Use fillSecret() from BasePage for passwords.',
+  },
+  {
     id: 'hard-coded-secret',
     severity: 'warn',
     applies: isSource,

@@ -1,0 +1,54 @@
+{
+  "name": "{{PROJECT_NAME}}",
+  "version": "1.0.0",
+  "private": true,
+  "description": "{{STACK_SUMMARY}}",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    // @if pw
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:browser": "playwright test --project=chromium",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:debug": "playwright test --project=chromium --debug",
+    "test:watch": "playwright test --ui",
+    "codegen": "playwright codegen",
+    // @endif
+    // @if pw && api
+    "test:api": "playwright test --project=api",
+    // @endif
+    // @if a11y
+    "test:a11y": "playwright test --project=chromium --grep @a11y",
+    // @endif
+    // @if visual
+    "test:visual": "bash scripts/visual.sh",
+    "test:visual:update": "bash scripts/visual.sh --update",
+    // @endif
+    // @if pw
+    "report": "playwright show-report",
+    // @else
+    "test": "jest",
+    "test:smoke": "jest -t @smoke",
+    // @endif
+    "test:stability": "bash scripts/verify.sh --stability-only --repeat 5",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "audit": "node scripts/audit.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run audit",
+    "verify": "bash scripts/verify.sh",
+    "triage": "node scripts/triage.mjs",
+    "trace": "node scripts/trace-matrix.mjs",
+    // @if api
+    "gen:api": "node scripts/openapi-gen.mjs",
+    "api:coverage": "node scripts/openapi-gen.mjs --coverage",
+    // @endif
+    // @if allure
+    "allure:report": "allure generate ./allure-results -o allure-report && allure open allure-report",
+    // @endif
+  }
+}

@@ -2,7 +2,7 @@
 
 The project is built in three moves: **plan** (render.mjs tells you which templates are needed), **stage** (you copy them into
 the project), **build** (render.mjs verifies and renders them). render.mjs only reads and writes the target
-project folder.
+project folder (and the CI file in the top folder of its repository, when the project is in a subfolder).
 
 ## 1. Plan
 
@@ -58,7 +58,8 @@ Run the `build` command the plan printed (same options). It:
    `TESTING.md` and missing `.gitignore` entries are appended. Any other file stops the build, and the message lists
    what `--force` would replace. Never use `--force` without showing that list to the user and getting a yes; prefer
    a new subfolder (e.g. `e2e/`);
-3. renders the conditional blocks, writes `package.json`, `src/config/roles.ts`, `.env` (from `.env.example`);
+3. renders the conditional blocks, writes `package.json` and `.env` (from `.env.example`). In a subfolder of a
+   git repository the CI file goes to the top folder (references/ci.md);
 4. fails if any directive or placeholder survived; removes `.qa-scaffold/`;
 5. prints the install commands and the `TODO(adapt)` count.
 

@@ -12,8 +12,11 @@ Make reports useful:
 - `test.step('add product to cart', async () => {...})`: readable steps in HTML/Allure.
 - Tags (`{ tag: '@smoke' }`) and annotations (`{ annotation: { type: 'issue', description: 'JIRA-123' } }`).
 - Attach evidence: `await testInfo.attach('order', { body: JSON.stringify(order, null, 2), contentType: 'application/json' })`.
-- Traces on first retry (CI) / on failure (local), screenshots and video on failure: already configured.
-- Never put secrets in step names, attachments or logs.
+- Screenshots and video on failure, traces on failure locally: already configured. Projects with a login record no
+  traces in CI, because a trace contains request bodies and cookies. Turn it on (`'on-first-retry'`) only when nobody
+  outside the team can open the CI reports; artifacts of a public repository can be downloaded by others.
+- Never put secrets in step names, attachments or logs. `fill(password)` does exactly that: Playwright writes the value
+  into the step title. Fill passwords with `fillSecret()` from `BasePage` (`npm run audit` checks this).
 
 ## Jest
 

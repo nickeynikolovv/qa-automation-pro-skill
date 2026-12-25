@@ -14,10 +14,6 @@ way a senior QA engineer would, and proves its work with quality gates instead o
 | **`qa-automation-reviewer`** agent | A read-only reviewer for test code. It runs the checks, verifies every finding and returns a prioritised report with fixes and a scorecard |
 | **`qa-test-reviewer`** skill | The same review as a skill, for tools without agents |
 
-> **Upgrading:** the main skill is now called `qa-automation-pro-skill` (it was `qa-automation-framework` in 1.x),
-> and the plugin is `qa-automation-pro-skill@qa-automation-pro-skill`. Re-run `./install.sh` (it removes the old
-> skill), or uninstall the old plugin and install the new one (see Install).
-
 ## What it can do
 
 | You ask for... | You get |
@@ -32,8 +28,8 @@ way a senior QA engineer would, and proves its work with quality gates instead o
 | PostgreSQL / MySQL checks | Read-only, parameterised, polled data verification |
 
 Every generated project also contains its own tools: `verify.sh` (quality gate), `audit.mjs` (anti-patterns),
-`triage.mjs`, `trace-matrix.mjs`, `openapi-gen.mjs` and `visual.sh`, plus a project `README.md` and `CLAUDE.md`
-so future AI work follows the same rules.
+`triage.mjs` and `trace-matrix.mjs`, plus `openapi-gen.mjs` in API projects and `visual.sh` in visual projects. A
+project `README.md` and `CLAUDE.md` make future AI work follow the same rules.
 
 ## Install
 
@@ -70,6 +66,9 @@ claude plugin update qa-automation-pro-skill@qa-automation-pro-skill       # ins
 ```
 
 Projects generated earlier keep the templates they were created with.
+
+**From version 1.x:** the main skill was called `qa-automation-framework`. Run `./install.sh` again (it removes the old
+skill), or uninstall the old plugin and install the new one.
 
 **Uninstall**
 

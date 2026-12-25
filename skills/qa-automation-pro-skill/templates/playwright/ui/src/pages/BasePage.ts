@@ -1,4 +1,8 @@
+// @if auth
+import type { Locator, Page } from '@playwright/test';
+// @else
 import type { Page } from '@playwright/test';
+// @endif
 
 /**
  * Base for all page objects.
@@ -24,4 +28,20 @@ export abstract class BasePage {
   protected async waitForReady(): Promise<void> {
     // Default: nothing extra to wait for.
   }
+  // @if auth
+
+  /**
+   * Fills a password without leaving it in the reports: `fill()` writes the value into the step title, so it ends up
+   * in the HTML report that CI uploads. The native setter and events make React, Vue and Angular notice the change.
+   */
+  protected async fillSecret(field: Locator, value: string): Promise<void> {
+    await field.waitFor();
+    await field.focus();
+    await field.evaluate((element, text) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(element, text);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+  }
+  // @endif
 }

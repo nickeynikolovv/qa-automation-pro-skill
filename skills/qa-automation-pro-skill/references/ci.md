@@ -1,13 +1,18 @@
 # CI/CD
 
-Templates: `templates/ci/github/.github/workflows/tests.yml`, `templates/ci/gitlab/.gitlab-ci.yml`.
+Templates: `templates/ci/github/dot-github/workflows/tests.yml`, `templates/ci/gitlab/dot-gitlab-ci.yml`.
+
+**Project in a subfolder** (e.g. `e2e/`): CI only reads the top folder of the repository, so the scaffold writes
+`<repo>/.github/workflows/<subfolder>-tests.yml` (or `<repo>/.gitlab-ci.yml`) with the right paths. When the repository
+already has a `.gitlab-ci.yml`, the new one stays in the subfolder and the existing one must start it as a child
+pipeline (the snippet is at the top of the new file): show the user that change, do not edit their pipeline unasked.
 
 ## Pipeline shape (both providers)
 
 ```
 quality  (npm ci -> npm run check: prettier, eslint, tsc, audit)      fast feedback, no browsers
    │
-test     (Playwright: 4 shards in parallel, blob + junit per shard | Jest: one job, junit + html)
+test     (Playwright: 2 shards in parallel, 1 with 2FA, blob + junit per shard | Jest: one job, junit + html)
    │
 report   (Playwright: merge blobs into one HTML report [+ Allure]; always runs, even after failures)
 ```
@@ -21,6 +26,8 @@ report   (Playwright: merge blobs into one HTML report [+ Allure]; always runs, 
   official image `mcr.microsoft.com/playwright:v<same version as @playwright/test>-noble`.
 - **Sharding**: `--shard=i/n` + `blob` reporter + `merge-reports`. Scale `n` with suite duration (aim < 10 min per shard).
 - **Artifacts always** (`if: !cancelled()` / `when: always`): reports, traces, junit: failures are where you need them.
+- **Reachable address**: CI cannot open `localhost`. With a local URL the scaffold leaves `BASE_URL` empty: set the CI
+  variable to a deployed test environment.
 - **Secrets** as masked CI secrets/variables; config (URLs) as variables. Never echo them.
 - **Concurrency**: cancel superseded runs on the same branch (GitHub `concurrency`, GitLab `interruptible`).
 - **Triggers**: PRs/MRs + main branch + manual; nightly `@regression` via schedule; smoke on deploy.

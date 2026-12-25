@@ -13,7 +13,7 @@ import { extname, join, relative, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf('--out');
-const out = outAt === -1 ? 'MIGRATION_INVENTORY.md' : args.splice(outAt, 2)[1];
+const out = outAt === -1 ? null : args.splice(outAt, 2)[1];
 const source = args[0] ?? '.';
 const root = resolve(source);
 if (!existsSync(root)) {
@@ -97,7 +97,7 @@ for (const file of files) {
   Object.entries(counts).forEach(([key, value]) => (totals[key] += value));
   const area = rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : '.';
   const entry = areas.get(area) ?? { files: 0, tests: 0, sleeps: 0, xpath: 0, customCommands: 0, network: 0, skipped: 0 };
-  entry.files++;
+  if (counts.tests > 0) entry.files++;
   for (const key of ['tests', 'sleeps', 'xpath', 'customCommands', 'network', 'skipped']) entry[key] += counts[key];
   areas.set(area, entry);
   const risk = counts.sleeps * 3 + counts.xpath * 2 + counts.iframes * 2 + counts.network + counts.explicitWaits;
@@ -146,6 +146,6 @@ lines.push(
   '4. Track progress in MIGRATION_REPORT.md: migrated / dropped (with reason) / remaining, per area.',
 );
 
-writeFileSync(out, `${lines.join('\n')}\n`);
+if (out) writeFileSync(out, `${lines.join('\n')}\n`);
 console.info(lines.join('\n'));
-console.info(`\nWritten to ${out}`);
+console.info(out ? `\nWritten to ${out}` : '\nNot saved: add --out <file> to keep it.');

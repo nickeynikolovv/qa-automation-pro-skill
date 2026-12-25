@@ -1,7 +1,7 @@
 ---
 name: qa-automation-pro-skill
 description: Senior-level test automation with evidence. Builds Playwright + TypeScript (UI, UI+API) or Jest + Axios (API) frameworks with multi-role and MFA login, per-worker sessions, OpenAPI-generated zod contracts and API coverage, Docker-pinned visual regression, an accessibility suite, cross-browser and mobile projects, CI with failure triage, and a requirements traceability matrix. Also migrates Selenium, Cypress and WebdriverIO suites to Playwright, triages red CI runs and flaky tests, and turns requirements into a test plan. Every result is checked by quality gates. Use when asked to set up or scaffold a test automation framework, automate a web app or API, migrate a legacy test suite, investigate failing or flaky tests, generate contract tests from an OpenAPI spec, map requirements to tests, or audit an automation suite.
-version: 2.0.0
+version: 2.0.1
 ---
 
 # QA Automation Pro
@@ -55,7 +55,8 @@ fresh scaffold is a skill bug: report it, do not hide it.
 Templates contain generic examples marked `TODO(adapt)`. Replace them with reality, never with guesses.
 - **UI**: the Playwright MCP browser if available; otherwise run `scripts/explore.mjs` from the project:
   `node <skill-dir>/scripts/explore.mjs '<url>' [--login <url> [--role admin]]` (accessibility tree, test ids,
-  forms, XHR calls). It reads the login from `.env`: ask the user to fill it first, never put passwords in commands. Quote URLs with `?` or `&`. Record exact validation messages and test ids.
+  forms, XHR calls). It reads the login and 2FA key from `.env`: ask the user to fill it first, never put
+  passwords in commands. Quote URLs with `?` or `&`. Record exact validation messages and test ids.
 - **Auth**: which roles exist, MFA type, session lifetime, SSO. Read references/auth-advanced.md.
 - **API**: the OpenAPI spec if any (save it to `docs/`, then `npm run gen:api -- docs/<spec>`), otherwise real
   requests: status codes, bodies, error shapes.

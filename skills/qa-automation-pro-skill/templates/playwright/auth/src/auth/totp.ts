@@ -1,5 +1,8 @@
 // @if mfa
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { setTimeout as untilNextCode } from 'node:timers/promises';
+import { test } from '@playwright/test';
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
@@ -33,5 +36,42 @@ export function totp(secret: string, options: TotpOptions = {}): string {
   const offset = (hmac.at(-1) ?? 0) & 0x0f;
   const binary = hmac.readUInt32BE(offset) & 0x7fffffff;
   return String(binary % 10 ** digits).padStart(digits, '0');
+}
+
+const PERIOD_MS = 30_000;
+
+/** Marks a code as used, for all workers. Returns false when another login already took it. */
+function claimCode(account: string, step: number): boolean {
+  mkdirSync('.auth', { recursive: true });
+  for (const file of readdirSync('.auth')) {
+    const used = /^totp-\w+-(\d+)$/.exec(file);
+    if (used && Number(used[1]) < step - 10) rmSync(`.auth/${file}`, { force: true }); // audit-ignore: deletes a file
+  }
+  try {
+    writeFileSync(`.auth/totp-${account}-${step}`, '', { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+/**
+ * A code that no other login of this account has used. Many sites accept each code only once, so when the current
+ * one is taken this waits for the next (up to 30 s) and extends the test timeout by the same time.
+ */
+export async function freshTotp(secret: string): Promise<string> {
+  const clean = secret.toUpperCase().replace(/[\s=-]/g, '');
+  const account = createHash('sha256').update(clean).digest('hex').slice(0, 16);
+  for (;;) {
+    const now = Date.now();
+    const step = Math.floor(now / PERIOD_MS);
+    const left = (step + 1) * PERIOD_MS - now;
+    // A code about to expire could arrive too late.
+    if (left > 2_000 && claimCode(account, step)) return totp(secret, { timestamp: now });
+    const { timeout } = test.info();
+    if (timeout > 0) test.info().setTimeout(timeout + left); // audit-ignore: a longer limit, not a wait
+    await untilNextCode(left + 100);
+  }
 }
 // @endif

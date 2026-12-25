@@ -12,10 +12,10 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 // MANIFEST:BEGIN (generated: layer -> file:hash)
 const MANIFEST = {
-  'shared': 'CLAUDE.md:efabf574 README.md:cc0a8a34 docs/requirements.csv:cad625ac dot-editorconfig:84d865eb dot-env.example:563be853 dot-gitignore:75999354 dot-nvmrc:c2356069 dot-prettierignore:e1daddc5 dot-prettierrc.json:1883cbfd scripts/audit.mjs:646b7d5e scripts/trace-matrix.mjs:07f72612 scripts/triage.mjs:6a211448 scripts/verify.sh:890ab619 src/config/env.ts:8b173c68 src/data/builders/user.builder.ts:7c1e1ce5',
-  'playwright/core': 'eslint.config.mjs:31e51d0c playwright.config.ts:df30d79e src/fixtures/index.ts:2b6f391b tsconfig.json:f74c3fde',
-  'playwright/ui': 'src/pages/BasePage.ts:7c5e4c0f src/pages/HomePage.ts:582d80ac src/pages/LoginPage.ts:9c62eaa9 src/pages/components/BaseComponent.ts:ba84b127 src/pages/components/HeaderComponent.ts:0e55c06e src/utils/a11y.ts:786e465a tests/ui/home.spec.ts:93e64cf0 tests/ui/login.spec.ts:8975aa7d',
-  'playwright/auth': 'src/auth/login.ts:7020638f src/auth/session.ts:e9feedb6 src/auth/totp.ts:ff18eddd src/config/roles.ts:b56c319c tests/setup/auth.setup.ts:71a0b388 tests/unit/totp.spec.ts:a119eedf',
+  'shared': 'CLAUDE.md:efabf574 README.md:56cb89cc docs/requirements.csv:cad625ac dot-editorconfig:84d865eb dot-env.example:563be853 dot-gitignore:75999354 dot-nvmrc:c2356069 dot-prettierignore:e1daddc5 dot-prettierrc.json:1883cbfd package.tmpl.json:f667f65e scripts/audit.mjs:8fb718f9 scripts/trace-matrix.mjs:07f72612 scripts/triage.mjs:6a211448 scripts/verify.sh:890ab619 src/config/env.ts:8b173c68 src/data/builders/user.builder.ts:7c1e1ce5',
+  'playwright/core': 'eslint.config.mjs:31e51d0c playwright.config.ts:67a639df src/fixtures/index.ts:2b6f391b tsconfig.json:f74c3fde',
+  'playwright/ui': 'src/pages/BasePage.ts:d26d74eb src/pages/HomePage.ts:582d80ac src/pages/LoginPage.ts:62b99ada src/pages/components/BaseComponent.ts:ba84b127 src/pages/components/HeaderComponent.ts:0e55c06e src/utils/a11y.ts:786e465a tests/ui/home.spec.ts:93e64cf0 tests/ui/login.spec.ts:afebb1b3',
+  'playwright/auth': 'src/auth/login.ts:9aa9cda9 src/auth/session.ts:a4ac1114 src/auth/totp.ts:7fb224fe src/config/roles.ts:b56c319c tests/setup/auth.setup.ts:71a0b388 tests/unit/totp.spec.ts:a119eedf',
   'playwright/api': 'src/api/BaseApi.ts:dd80304f src/api/UsersApi.ts:60632b46 src/api/auth.ts:3664fbb3 src/api/responses.ts:c532a210 tests/api/users.api.spec.ts:01d07fc4',
   'playwright/e2e': 'tests/e2e/user-journey.spec.ts:06201d6f',
   'playwright/visual': 'scripts/visual.sh:318808b9 tests/visual/pages.spec.ts:e65a6aa4',
@@ -23,8 +23,8 @@ const MANIFEST = {
   'jest/core': 'eslint.config.mjs:55528175 jest.config.mjs:9a3f860a src/clients/HttpClient.ts:cb36fbba src/services/AuthService.ts:4eaebf30 src/services/BaseService.ts:557adcf6 src/services/UsersService.ts:bcae97dd src/utils/poll.ts:4b778637 tests/api/users.test.ts:894705b2 tests/support/api.ts:133d8b06 tests/support/jest.setup.ts:ba2e662a tests/support/matchers.d.ts:067d277b tsconfig.json:18168678',
   'api-common': 'scripts/openapi-gen.mjs:ba26ab89 src/schemas/auth.schema.ts:d25f609e src/schemas/user.schema.ts:a80882cf src/utils/schema.ts:78e7b968',
   'db': 'src/db/DbClient.ts:8ca0f9a9 src/db/queries/users.queries.ts:aa208b17',
-  'ci/github': 'dot-github/workflows/tests.yml:d1fd721b',
-  'ci/gitlab': 'dot-gitlab-ci.yml:302eca18',
+  'ci/github': 'dot-github/workflows/tests.yml:a9b24e75',
+  'ci/gitlab': 'dot-gitlab-ci.yml:265fe36f',
 };
 // MANIFEST:END
 
@@ -76,11 +76,23 @@ function parse(argv) {
   return { command, options };
 }
 
+/** The project's folder inside its git repository: '' when it is the top folder. */
+function subfolder(dir) {
+  for (let root = dir; ; root = dirname(root)) {
+    if (existsSync(join(root, '.git'))) return relative(root, dir).split('\\').join('/');
+    if (dirname(root) === root) return '';
+  }
+}
+
 function buildPlan(options) {
   const ui = options.type !== 'api';
   const api = options.type !== 'ui';
   const auth = options.auth === 'yes';
+  const dir = resolve(options.dir);
+  const subdir = subfolder(dir);
+  const ciUrl = (url) => (/\/\/(localhost|127\.|0\.0\.0\.0|\[::1|host\.docker)/.test(url) ? '' : url);
   const flags = {
+    subdir: subdir !== '',
     ui, api, pw: ui, jest: !ui, auth, db: options.db !== 'none', postgres: options.db === 'postgres', mysql: options.db === 'mysql',
     ci: options.ci !== 'none', github: options.ci === 'github', gitlab: options.ci === 'gitlab', allure: options.reporter === 'allure',
     worker: ui && auth && options.session === 'worker', mfa: options.mfaList.length > 0, mfadefault: options.mfaList.includes(options.roleList[0]), multirole: ui && auth && options.roleList.length > 1,
@@ -100,6 +112,10 @@ function buildPlan(options) {
     PROJECT_NAME: options.name,
     BASE_URL: options['base-url'],
     API_URL: options['api-url'],
+    CI_BASE_URL: ciUrl(options['base-url']),
+    CI_API_URL: ciUrl(options['api-url']),
+    SUBDIR: subdir,
+    SUBDIR_PREFIX: subdir && `${subdir}/`,
     TEST_ID_ATTRIBUTE: options['test-id'],
     DB_URL_EXAMPLE: options.db === 'mysql' ? 'mysql://readonly:secret@localhost:3306/app' : 'postgres://readonly:secret@localhost:5432/app',
     DEFAULT_ROLE: roles[0] ?? '',
@@ -127,7 +143,7 @@ function buildPlan(options) {
     flags.allure ? 'HTML, JUnit and Allure reports' : 'HTML and JUnit reports',
     { github: 'GitHub Actions', gitlab: 'GitLab CI' }[options.ci],
   ].filter(Boolean).join(', ')}.`;
-  return { flags, layers, vars, roles, dir: resolve(options.dir) };
+  return { flags, layers, vars, roles, dir };
 }
 
 // --- template engine (same syntax as the templates: // @if a && !b, # @elif, <!-- @else -->, inline <!-- @if x -->..<!-- @endif -->)
@@ -180,36 +196,9 @@ function render(text, flags, vars, file) {
 
 const normalise = (text) => text.replace(/\r\n/g, '\n').replace(/\s+$/, '');
 const hash = (text) => createHash('sha256').update(normalise(text)).digest('hex').slice(0, 8);
-const outputPath = (path) => path.split('/').map((part) => (part.startsWith('dot-') ? `.${part.slice(4)}` : part)).join('/');
+const outputPath = (path) => path.split('/').map((part) => (part.startsWith('dot-') ? `.${part.slice(4)}` : part)).join('/').replace('.tmpl.', '.');
 
-function packageJson(plan, name) {
-  const { flags } = plan;
-  const s = {};
-  if (flags.pw) {
-    Object.assign(s, { test: 'playwright test', 'test:smoke': 'playwright test --grep @smoke' });
-    if (flags.ui) {
-      Object.assign(s, {
-        'test:browser': 'playwright test --project=chromium',
-        'test:headed': 'playwright test --project=chromium --headed',
-        'test:debug': 'playwright test --project=chromium --debug',
-        'test:watch': 'playwright test --ui',
-        codegen: 'playwright codegen',
-      });
-    }
-    if (flags.api) s['test:api'] = 'playwright test --project=api';
-    if (flags.a11y) s['test:a11y'] = 'playwright test --project=chromium --grep @a11y';
-    if (flags.visual) Object.assign(s, { 'test:visual': 'bash scripts/visual.sh', 'test:visual:update': 'bash scripts/visual.sh --update' });
-    s.report = 'playwright show-report';
-  } else Object.assign(s, { test: 'jest', 'test:smoke': 'jest -t @smoke' });
-  s['test:stability'] = 'bash scripts/verify.sh --stability-only --repeat 5';
-  Object.assign(s, {
-    typecheck: 'tsc --noEmit', lint: 'eslint .', 'lint:fix': 'eslint . --fix', format: 'prettier --write .', 'format:check': 'prettier --check .',
-    audit: 'node scripts/audit.mjs', check: 'npm run format:check && npm run lint && npm run typecheck && npm run audit', verify: 'bash scripts/verify.sh',
-    triage: 'node scripts/triage.mjs', trace: 'node scripts/trace-matrix.mjs',
-  });
-  if (flags.api) Object.assign(s, { 'gen:api': 'node scripts/openapi-gen.mjs', 'api:coverage': 'node scripts/openapi-gen.mjs --coverage' });
-  if (flags.allure) s['allure:report'] = 'allure generate ./allure-results -o allure-report && allure open allure-report';
-
+function devDependencies({ flags }) {
   const deps = ['typescript', '@types/node', 'eslint', '@eslint/js', 'typescript-eslint', 'eslint-config-prettier', 'prettier', 'dotenv', 'zod', '@faker-js/faker'];
   if (flags.pw) deps.push('@playwright/test', 'eslint-plugin-playwright');
   if (flags.ui) deps.push('@axe-core/playwright');
@@ -218,14 +207,13 @@ function packageJson(plan, name) {
   if (flags.postgres) deps.push('pg', '@types/pg');
   if (flags.mysql) deps.push('mysql2');
   if (flags.allure) deps.push(flags.pw ? 'allure-playwright' : 'allure-jest', 'allure');
-  const pkg = { name, version: '1.0.0', private: true, description: plan.vars.STACK_SUMMARY, engines: { node: '>=20' }, scripts: s };
-  return { pkg, deps };
+  return deps;
 }
 
 // --- commands -----------------------------------------------------------------------------------
 const { command, options } = parse(process.argv.slice(2));
 const plan = buildPlan(options);
-const { deps } = packageJson(plan, options.name);
+const deps = devDependencies(plan);
 const needed = plan.layers.flatMap((layer) => MANIFEST[layer].split(' ').map((entry) => ({ layer, file: entry.split(':')[0], hash: entry.split(':')[1] })));
 const stageDir = join(plan.dir, STAGING);
 const flagText = Object.entries(options).filter(([k]) => k !== 'dir' && (k in DEFAULTS || k === 'type' || k === 'name')).map(([k, v]) => `--${k} ${v}`).join(' ');
@@ -258,7 +246,7 @@ for (const { layer, file } of needed) {
   if (files.has(rel)) fail(`Two layers write ${rel}`);
   files.set(rel, content.endsWith('\n') ? content : `${content}\n`);
 }
-files.set('package.json', `${JSON.stringify(packageJson(plan, options.name).pkg, null, 2)}\n`);
+files.set('package.json', files.get('package.json').replace(/,(\s*\})/g, '$1'));
 
 const leftovers = [...files].filter(([, text]) => (/^\s*(\/\/|#|<!--)\s*@(if|elif|else|endif)\b/m.test(text) || /\{\{[A-Z_]+\}\}/.test(text)));
 if (leftovers.length > 0) fail(`Unrendered directives or placeholders in: ${leftovers.map(([rel]) => rel).join(', ')}`);
@@ -276,8 +264,22 @@ if (existing.includes('.gitignore')) {
   const add = files.get('.gitignore').split('\n').filter((line) => !own.split(/\r?\n/).includes(line));
   files.set('.gitignore', add.length > 0 ? `${own.trimEnd()}\n\n# Test automation\n${add.join('\n')}\n` : own);
 }
+// CI files only work in the top folder of the repository.
+const { SUBDIR: subdir } = plan.vars;
+const up = subdir.replace(/[^/]+/g, '..');
+let childPipeline = false;
+if (subdir) {
+  for (const [from, to] of [['.github/workflows/tests.yml', `${up}/.github/workflows/${subdir.replace(/\W+/g, '-')}-tests.yml`], ['.gitlab-ci.yml', `${up}/.gitlab-ci.yml`]]) {
+    if (!files.has(from)) continue;
+    childPipeline = from === '.gitlab-ci.yml' && existsSync(join(plan.dir, to));
+    if (childPipeline) continue;
+    files.set(to, files.get(from));
+    files.delete(from);
+  }
+}
 const others = existing.filter((entry) => !docs.includes(entry) && !['.gitignore', '.gitattributes', '.claude'].includes(entry));
 const replaced = [...files.keys()].filter((rel) => rel !== '.gitignore' && existsSync(join(plan.dir, rel)));
+others.push(...replaced.filter((rel) => rel.startsWith('..')));
 if (others.length > 0 && !options.force) {
   fail(`${plan.dir} already has files (${others.slice(0, 5).join(', ')}). Use an empty folder. --force would replace: ${replaced.join(', ') || 'nothing'}.`);
 }
@@ -296,6 +298,10 @@ const browsers = plan.flags.cross ? 'chromium firefox webkit' : 'chromium';
 log(`✔ Rendered ${files.size} files into ${plan.dir}\n  ${plan.vars.STACK_SUMMARY}\n`);
 if (files.has('TESTING.md')) log('  Your README was kept; the test guide is TESTING.md.');
 if (replaced.length > 0) log(`  Replaced: ${replaced.join(', ')}`);
+const ciFile = [...files.keys()].find((rel) => rel.startsWith('..'));
+if (ciFile) log(`  CI pipeline: ${join(plan.dir, ciFile)} (CI only reads the top folder of the repository)`);
+if (childPipeline) log('  GitLab: your repository has a .gitlab-ci.yml. Start this pipeline from it: see the comment in the new one.');
+if (plan.flags.ci && ['BASE', 'API'].some((k) => !plan.vars[`CI_${k}_URL`])) log('  CI cannot reach localhost: set the BASE_URL / API_URL variables there to a deployed test environment.');
 log('Next, from the project folder:');
 log(`  1. npm install --save-dev --no-fund --no-audit ${deps.join(' ')}`);
 if (plan.flags.ui) log(`  2. npx playwright install ${browsers}`);

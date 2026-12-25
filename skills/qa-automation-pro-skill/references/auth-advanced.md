@@ -25,7 +25,7 @@ test.describe('admin settings', () => {
 | Use when | tests only read account state | tests change account state (settings, cart), or sessions are short |
 | Cost | fastest | one login per worker per role |
 
-The setup project annotates a **warning** when a session cookie expires within 30 minutes. Runs longer than
+The setup project annotates a **warning** when a session cookie expires within 10 minutes. Runs longer than
 that fail late with login redirects that look like flakiness. Fixes in order of preference: per-worker
 sessions, sharding (shorter runs), a longer session lifetime in the test environment. Rewriting cookie
 expiry (`expires: -1`) only works when the app checks the session in the browser; a server ends its session
@@ -38,8 +38,10 @@ test vectors in `tests/unit/totp.spec.ts`). The secret is the base32 text behind
 (ask for "can't scan? enter this key"). One secret per test account, in `.env` and CI secrets.
 - Turning 2FA on for a role later: add `totpSecret` to it in `ROLES`, its `..._TOTP_SECRET` to `env.ts`, `.env.example`
   and the CI secrets. `logIn()` does the code step for every role that has a secret.
-- Codes are generated at the last moment. If the app rejects re-use of a code within its window and two
-  workers log in as the same account at once, use `--session setup` or one account per worker.
+- Many sites accept each code only once. `freshTotp()` never hands out the same code twice on one machine: a second
+  login of the same account waits for the next code (up to 30 s) and extends its timeout. Use it for every real login;
+  plain `totp()` is for the wrong-code test. Prefer `--session setup` (fewer logins).
+- Parallel CI jobs cannot share that list, so 2FA projects run in one CI job. To split the run, use one account per job.
 - Clock drift: CI machines are NTP-synced; if codes fail only locally, check the system clock.
 - SMS / email codes: do not automate a phone. Read the code from the provider's test API or a mail sandbox
   (Mailpit, MailHog, Mailosaur) through `request`, or ask for a test-only bypass on non-production.

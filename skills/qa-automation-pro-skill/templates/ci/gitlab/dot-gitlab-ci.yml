@@ -17,8 +17,20 @@
 # installed @playwright/test version: mcr.microsoft.com/playwright:v<version>-noble
 # @endif
 
+# @if subdir
+# The project is in a subfolder. GitLab only reads .gitlab-ci.yml from the top folder of the repository. If this file
+# is not there, start it from the one that is:
+#   {{PROJECT_NAME}}:
+#     trigger:
+#       include: {{SUBDIR_PREFIX}}.gitlab-ci.yml
+#       strategy: depend
+# @endif
+
 workflow:
   rules:
+    # @if subdir
+    - if: $CI_PIPELINE_SOURCE == 'parent_pipeline'
+    # @endif
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == 'schedule'
@@ -39,19 +51,22 @@ variables:
   npm_config_cache: '$CI_PROJECT_DIR/.npm'
   # Defaults written in by the scaffold; project CI/CD variables with the same name override them.
   # @if ui
-  BASE_URL: '{{BASE_URL}}'
+  BASE_URL: '{{CI_BASE_URL}}'
   TEST_ID_ATTRIBUTE: '{{TEST_ID_ATTRIBUTE}}'
   # @endif
   # @if api
-  API_URL: '{{API_URL}}'
+  API_URL: '{{CI_API_URL}}'
   # @endif
 
 .npm:
   cache:
     key:
-      files: [package-lock.json]
+      files: ['{{SUBDIR_PREFIX}}package-lock.json']
     paths: [.npm/]
   before_script:
+    # @if subdir
+    - cd {{SUBDIR}}
+    # @endif
     - npm ci
 
 quality:
@@ -64,29 +79,37 @@ quality:
 test:
   stage: test
   extends: .npm
-  parallel: 4
+  # @if mfa
+  # One job: parallel jobs would log in with the same 2FA code, and many sites accept each code only once.
+  # @else
+  # Raise it when the suite takes longer than about 10 minutes.
+  parallel: 2
+  # @endif
   script:
     # @if ui && cross
     - npx playwright install --with-deps chromium firefox webkit
     # @elif ui
     - npx playwright install --with-deps chromium
     # @endif
-    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
+    - npx playwright test --shard=${CI_NODE_INDEX:-1}/${CI_NODE_TOTAL:-1}
   after_script:
+    # @if subdir
+    - cd {{SUBDIR}}
+    # @endif
     # Failures grouped by root cause, plus flaky tests, in the job log and reports/triage.md.
     - node scripts/triage.mjs reports/junit.xml reports/results.json || true
   artifacts:
     when: always
     expire_in: 1 week
     paths:
-      - blob-report/
-      - test-results/
-      - reports/
+      - {{SUBDIR_PREFIX}}blob-report/
+      - {{SUBDIR_PREFIX}}test-results/
+      - {{SUBDIR_PREFIX}}reports/
       # @if allure
-      - allure-results/
+      - {{SUBDIR_PREFIX}}allure-results/
       # @endif
     reports:
-      junit: reports/junit.xml
+      junit: {{SUBDIR_PREFIX}}reports/junit.xml
 
 report:
   stage: report
@@ -105,10 +128,10 @@ report:
     expire_in: 2 weeks
     expose_as: 'Playwright report'
     paths:
-      - playwright-report/
-      - reports/
+      - {{SUBDIR_PREFIX}}playwright-report/
+      - {{SUBDIR_PREFIX}}reports/
       # @if allure
-      - allure-report/
+      - {{SUBDIR_PREFIX}}allure-report/
       # @endif
 # @if visual
 
@@ -124,7 +147,7 @@ visual:
     when: on_failure
     expire_in: 1 week
     paths:
-      - test-results/
+      - {{SUBDIR_PREFIX}}test-results/
 # @endif
 # @endif
 # @if jest
@@ -134,16 +157,19 @@ test:
   script:
     - npm test
   after_script:
+    # @if subdir
+    - cd {{SUBDIR}}
+    # @endif
     - node scripts/triage.mjs reports/junit.xml || true
     - node scripts/trace-matrix.mjs --results reports/junit.xml || true
   artifacts:
     when: always
     expire_in: 2 weeks
     paths:
-      - reports/
+      - {{SUBDIR_PREFIX}}reports/
       # @if allure
-      - allure-results/
+      - {{SUBDIR_PREFIX}}allure-results/
       # @endif
     reports:
-      junit: reports/junit.xml
+      junit: {{SUBDIR_PREFIX}}reports/junit.xml
 # @endif

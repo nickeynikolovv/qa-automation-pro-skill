@@ -1,7 +1,7 @@
 ---
 name: qa-test-reviewer
 description: Read-only senior review of test automation code (Playwright + TypeScript, Jest + Axios, database checks, auth and sessions, visual and accessibility suites, contract tests, CI and reporting). Finds flaky patterns, weak or missing assertions, brittle locators, coupling, session and secret leaks, contract gaps and coverage holes, verifies every finding against the code, and returns a prioritised report with concrete fixes and a scorecard. Never edits files. Use after writing or changing automated tests, before merging a test PR, after a migration to Playwright, or to audit an existing automation framework.
-version: 2.0.0
+version: 2.0.1
 ---
 
 > **How to run this review.** Run it as an independent, read-only pass: if your environment can start a

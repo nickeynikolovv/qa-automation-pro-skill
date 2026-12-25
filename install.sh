@@ -15,7 +15,9 @@ UNINSTALL=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --project) TARGET="$(cd "${2:?--project needs a directory}" && pwd)/.claude"; shift ;;
+    --project)
+      if [[ ! -d "${2:-}" ]]; then echo "Folder not found: ${2:-(none given)}. Use --project <existing folder>." >&2; exit 2; fi
+      TARGET="$(cd "$2" && pwd)/.claude"; shift ;;
     --link) LINK=1 ;;
     --uninstall) UNINSTALL=1 ;;
     -h|--help) sed -n '2,8p' "$0"; exit 0 ;;

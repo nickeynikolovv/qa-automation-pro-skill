@@ -58,7 +58,13 @@ export default defineConfig({
     baseURL: env.BASE_URL,
     testIdAttribute: env.TEST_ID_ATTRIBUTE,
     // @endif
+    // @if auth
+    // Off in CI: a trace records request bodies and cookies, so uploaded reports would contain the login.
+    // Use 'on-first-retry' only when nobody outside the team can open the CI reports.
+    trace: env.CI ? 'off' : 'retain-on-failure',
+    // @else
     trace: env.CI ? 'on-first-retry' : 'retain-on-failure',
+    // @endif
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 10_000,
