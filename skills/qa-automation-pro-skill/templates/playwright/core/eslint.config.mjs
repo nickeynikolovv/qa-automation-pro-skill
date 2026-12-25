@@ -8,6 +8,7 @@ export default defineConfig(
   {
     ignores: [
       'node_modules/',
+      '.claude/',
       'test-results/',
       'playwright-report/',
       'blob-report/',

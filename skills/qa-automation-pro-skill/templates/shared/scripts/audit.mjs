@@ -29,7 +29,7 @@ const targets = (paths.length > 0 ? paths : ['src', 'tests']).map((p) => resolve
 const strict = flag('--strict');
 const asJson = flag('--json');
 
-const SKIP_DIRS = new Set(['node_modules', 'test-results', 'playwright-report', 'blob-report', 'reports', 'allure-results', 'allure-report', 'coverage', '.auth', '.git']);
+const SKIP_DIRS = new Set(['node_modules', 'test-results', 'playwright-report', 'blob-report', 'reports', 'allure-results', 'allure-report', 'coverage', '.auth', '.git', '.claude']);
 const EXTENSIONS = /\.(ts|tsx|js|mjs|cjs)$/;
 
 const isTest = (file) => /\.(spec|test|setup)\.[cm]?[jt]sx?$/.test(file);

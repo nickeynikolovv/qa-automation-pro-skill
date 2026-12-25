@@ -1,28 +1,38 @@
 # Discovery: what to ask, how to decide
 
 Ask before building. The answers decide the stack, and the scaffold script needs them as flags.
-Use the AskUserQuestion tool (max 4 questions per call, so two calls). Skip anything the user already said.
+Two AskUserQuestion calls (max 4 questions each), then one short message for the free-text details. Skip
+anything the user already said; when they do not care, use the default (bold).
 
-## Round 1: the system under test
+## Round 1: the system under test (AskUserQuestion)
 
 | Question | Options | Maps to |
 |---|---|---|
 | What are we testing? | UI only / UI + API / API only | `--type ui` / `ui-api` / `api` |
-| Does it need a login? | Yes / No | `--auth yes` / `no` |
-| Should tests verify data in a database? | No / PostgreSQL / MySQL | `--db none` / `postgres` / `mysql` |
-| Which CI? | GitHub Actions / GitLab CI / None | `--ci github` / `gitlab` / `none` |
+| How do users log in? | No login / **Password** / Password + authenticator code (2FA) | `--auth no` / `--auth yes` / `--auth yes --mfa yes`, or `--mfa admin` for some roles |
+| Should tests verify data in a database? | **No** / PostgreSQL / MySQL | `--db none` / `postgres` / `mysql` |
+| Which CI? | **GitHub Actions** / GitLab CI / None | `--ci github` / `gitlab` / `none` |
 
-## Round 2: details (ask only what applies)
+`--mfa` applies to UI projects. SMS or email codes, SSO: references/auth-advanced.md.
 
-| Question | Maps to |
-|---|---|
-| App URL and API base URL? | `--base-url`, `--api-url` |
-| Which test-id attribute does the app use (inspect the DOM)? | `--test-id` (data-testid, data-test, data-qa...) |
-| Reporting: built-in HTML + JUnit, or also Allure? | `--reporter html` / `allure` |
-| Project name and folder? | `--name`, `--dir` |
-| Is there an OpenAPI/Swagger spec? | Source for the zod schemas |
-| Test accounts? Can tests create their own data via API? | Auth setup, data strategy |
-| Which flows matter most (money, sign-up, core feature)? | P1 of the test plan |
+## Round 2: options (AskUserQuestion, only what applies)
+
+| Question | Options | Maps to |
+|---|---|---|
+| Which extras? (UI, multi-select) | **Accessibility suite** / Firefox, Safari and mobile / Visual regression (needs Docker) | `--a11y yes` / `--browsers cross` / `--visual yes`; not picked = `no` / `chromium` / `no` |
+| Which test accounts (roles)? (UI + login) | **One user** / User + admin / Other (name them) | `--roles user` / `user,admin` / the list |
+| Do tests change account state, or are sessions short? (UI + login) | **No** / Yes | `--session setup` / `worker` |
+| Which report? | **HTML + JUnit** / also Allure | `--reporter html` / `allure` |
+
+## Details (one plain message, only what is missing)
+
+- With 2FA and several roles: which roles use it (`--mfa admin`). Never assume all of them do.
+- App URL and API base URL (`--base-url`, `--api-url`); must be a test environment.
+- Project folder and name (`--dir`, `--name`). Suggest both.
+- OpenAPI/Swagger spec, if there is one, and the flows that matter most (P1 of the test plan).
+
+Do not ask for passwords in the chat: the user puts them in `.env` after scaffolding. Find the test-id attribute
+(`--test-id`) by inspecting the app instead of asking.
 
 ## Decision matrix
 

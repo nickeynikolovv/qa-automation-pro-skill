@@ -3,34 +3,34 @@
  * QA Automation renderer. Self-contained: reads and writes only the target project folder, no network.
  *   node render.mjs plan  [options]   list the templates to stage + devDependencies
  *   node render.mjs build [options]   verify staged files (hash), render the project, remove .qa-scaffold/
- * Claude copies each planned template verbatim to <dir>/.qa-scaffold/<layer>/<file>. Nothing is installed:
- * build prints the install commands. Options: see SKILL.md (Phase 2) or run with no arguments.
+ * Claude copies each planned template verbatim to <dir>/.qa-scaffold/<layer>/<file>. Nothing is
+ * installed: build prints the commands. Options: references/scaffolding.md.
  */
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
-// MANIFEST:BEGIN (generated: layer -> file -> content hash)
+// MANIFEST:BEGIN (generated: layer -> file:hash)
 const MANIFEST = {
-  "shared": {"CLAUDE.md":"efabf574","README.md":"72bb27bf","docs/requirements.csv":"cad625ac","dot-editorconfig":"84d865eb","dot-env.example":"563be853","dot-gitignore":"75999354","dot-nvmrc":"c2356069","dot-prettierignore":"1a291e0b","dot-prettierrc.json":"1883cbfd","scripts/audit.mjs":"9a2e2f1a","scripts/trace-matrix.mjs":"07f72612","scripts/triage.mjs":"c4660ab4","scripts/verify.sh":"890ab619","src/config/env.ts":"8b173c68","src/data/builders/user.builder.ts":"7c1e1ce5"},
-  "playwright/core": {"eslint.config.mjs":"bdf4a799","playwright.config.ts":"7003c182","src/fixtures/index.ts":"2b6f391b","tsconfig.json":"f74c3fde"},
-  "playwright/ui": {"src/pages/BasePage.ts":"7c5e4c0f","src/pages/HomePage.ts":"582d80ac","src/pages/LoginPage.ts":"9c62eaa9","src/pages/components/BaseComponent.ts":"ba84b127","src/pages/components/HeaderComponent.ts":"0e55c06e","src/utils/a11y.ts":"786e465a","tests/ui/home.spec.ts":"93e64cf0","tests/ui/login.spec.ts":"8c5745f4"},
-  "playwright/auth": {"src/auth/login.ts":"83ec862a","src/auth/session.ts":"e9feedb6","src/auth/totp.ts":"ff18eddd","tests/setup/auth.setup.ts":"71a0b388","tests/unit/totp.spec.ts":"a119eedf"},
-  "playwright/api": {"src/api/BaseApi.ts":"dd80304f","src/api/UsersApi.ts":"60632b46","src/api/auth.ts":"3664fbb3","src/api/responses.ts":"c532a210","tests/api/users.api.spec.ts":"01d07fc4"},
-  "playwright/e2e": {"tests/e2e/user-journey.spec.ts":"06201d6f"},
-  "playwright/visual": {"scripts/visual.sh":"318808b9","tests/visual/pages.spec.ts":"e65a6aa4"},
-  "playwright/a11y": {"tests/a11y/key-pages.spec.ts":"ba6527de","tests/a11y/known-violations.ts":"88886c12"},
-  "jest/core": {"eslint.config.mjs":"1137f904","jest.config.mjs":"9a3f860a","src/clients/HttpClient.ts":"cb36fbba","src/services/AuthService.ts":"4eaebf30","src/services/BaseService.ts":"557adcf6","src/services/UsersService.ts":"bcae97dd","src/utils/poll.ts":"4b778637","tests/api/users.test.ts":"894705b2","tests/support/api.ts":"133d8b06","tests/support/jest.setup.ts":"ba2e662a","tests/support/matchers.d.ts":"067d277b","tsconfig.json":"18168678"},
-  "api-common": {"scripts/openapi-gen.mjs":"ba26ab89","src/schemas/auth.schema.ts":"d25f609e","src/schemas/user.schema.ts":"a80882cf","src/utils/schema.ts":"78e7b968"},
-  "db": {"src/db/DbClient.ts":"8ca0f9a9","src/db/queries/users.queries.ts":"aa208b17"},
-  "ci/github": {"dot-github/workflows/tests.yml":"6e9307cf"},
-  "ci/gitlab": {"dot-gitlab-ci.yml":"302eca18"},
+  'shared': 'CLAUDE.md:efabf574 README.md:cc0a8a34 docs/requirements.csv:cad625ac dot-editorconfig:84d865eb dot-env.example:563be853 dot-gitignore:75999354 dot-nvmrc:c2356069 dot-prettierignore:e1daddc5 dot-prettierrc.json:1883cbfd scripts/audit.mjs:646b7d5e scripts/trace-matrix.mjs:07f72612 scripts/triage.mjs:6a211448 scripts/verify.sh:890ab619 src/config/env.ts:8b173c68 src/data/builders/user.builder.ts:7c1e1ce5',
+  'playwright/core': 'eslint.config.mjs:31e51d0c playwright.config.ts:df30d79e src/fixtures/index.ts:2b6f391b tsconfig.json:f74c3fde',
+  'playwright/ui': 'src/pages/BasePage.ts:7c5e4c0f src/pages/HomePage.ts:582d80ac src/pages/LoginPage.ts:9c62eaa9 src/pages/components/BaseComponent.ts:ba84b127 src/pages/components/HeaderComponent.ts:0e55c06e src/utils/a11y.ts:786e465a tests/ui/home.spec.ts:93e64cf0 tests/ui/login.spec.ts:8975aa7d',
+  'playwright/auth': 'src/auth/login.ts:7020638f src/auth/session.ts:e9feedb6 src/auth/totp.ts:ff18eddd src/config/roles.ts:b56c319c tests/setup/auth.setup.ts:71a0b388 tests/unit/totp.spec.ts:a119eedf',
+  'playwright/api': 'src/api/BaseApi.ts:dd80304f src/api/UsersApi.ts:60632b46 src/api/auth.ts:3664fbb3 src/api/responses.ts:c532a210 tests/api/users.api.spec.ts:01d07fc4',
+  'playwright/e2e': 'tests/e2e/user-journey.spec.ts:06201d6f',
+  'playwright/visual': 'scripts/visual.sh:318808b9 tests/visual/pages.spec.ts:e65a6aa4',
+  'playwright/a11y': 'tests/a11y/key-pages.spec.ts:ba6527de tests/a11y/known-violations.ts:88886c12',
+  'jest/core': 'eslint.config.mjs:55528175 jest.config.mjs:9a3f860a src/clients/HttpClient.ts:cb36fbba src/services/AuthService.ts:4eaebf30 src/services/BaseService.ts:557adcf6 src/services/UsersService.ts:bcae97dd src/utils/poll.ts:4b778637 tests/api/users.test.ts:894705b2 tests/support/api.ts:133d8b06 tests/support/jest.setup.ts:ba2e662a tests/support/matchers.d.ts:067d277b tsconfig.json:18168678',
+  'api-common': 'scripts/openapi-gen.mjs:ba26ab89 src/schemas/auth.schema.ts:d25f609e src/schemas/user.schema.ts:a80882cf src/utils/schema.ts:78e7b968',
+  'db': 'src/db/DbClient.ts:8ca0f9a9 src/db/queries/users.queries.ts:aa208b17',
+  'ci/github': 'dot-github/workflows/tests.yml:d1fd721b',
+  'ci/gitlab': 'dot-gitlab-ci.yml:302eca18',
 };
 // MANIFEST:END
 
 const STAGING = '.qa-scaffold';
 const CHOICES = {
-  type: ['ui', 'ui-api', 'api'], auth: ['yes', 'no'], session: ['setup', 'worker'], mfa: ['yes', 'no'],
+  type: ['ui', 'ui-api', 'api'], auth: ['yes', 'no'], session: ['setup', 'worker'],
   db: ['none', 'postgres', 'mysql'], ci: ['github', 'gitlab', 'none'], reporter: ['html', 'allure'],
   browsers: ['chromium', 'cross'], visual: ['yes', 'no'], a11y: ['yes', 'no'],
 };
@@ -41,6 +41,7 @@ const DEFAULTS = {
 const BOOLEAN = new Set(['force', 'keep-staging']);
 const UI_ONLY = ['roles', 'session', 'mfa', 'browsers', 'visual', 'a11y'];
 
+const log = console.info;
 const fail = (message, code = 1) => {
   console.error(`\n✖ ${message}\n`);
   process.exit(code);
@@ -66,10 +67,12 @@ function parse(argv) {
   const options = { ...DEFAULTS, ...given };
   options.name ??= basename(resolve(options.dir));
   for (const [key, valid] of Object.entries(CHOICES)) if (!valid.includes(options[key])) fail(`Invalid --${key} "${options[key]}". Valid: ${valid.join(', ')}`, 2);
-  if (!/^[a-z0-9][a-z0-9._-]*$/.test(options.name)) fail(`Invalid --name "${options.name}" (lowercase, digits, . _ -)`, 2);
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(options.name)) fail(`Invalid --name "${options.name}" (a-z, 0-9, . _ -)`, 2);
   for (const key of ['base-url', 'api-url']) if (!/^https?:\/\/\S+$/.test(options[key])) fail(`--${key} must be an http(s) URL`, 2);
   options.roleList = [...new Set(options.roles.split(',').map((role) => role.trim()).filter(Boolean))];
   for (const role of options.roleList) if (!/^[a-z][a-z0-9]*$/.test(role)) fail(`Invalid role "${role}" (e.g. user,admin)`, 2);
+  options.mfaList = { yes: options.roleList, no: [] }[options.mfa] ?? options.mfa.split(',').map((role) => role.trim());
+  if (!options.mfaList.every((role) => options.roleList.includes(role))) fail(`Invalid --mfa "${options.mfa}". Valid: yes, no or names from --roles (${options.roles})`, 2);
   return { command, options };
 }
 
@@ -80,55 +83,49 @@ function buildPlan(options) {
   const flags = {
     ui, api, pw: ui, jest: !ui, auth, db: options.db !== 'none', postgres: options.db === 'postgres', mysql: options.db === 'mysql',
     ci: options.ci !== 'none', github: options.ci === 'github', gitlab: options.ci === 'gitlab', allure: options.reporter === 'allure',
-    worker: ui && auth && options.session === 'worker', mfa: ui && auth && options.mfa === 'yes', multirole: ui && auth && options.roleList.length > 1,
+    worker: ui && auth && options.session === 'worker', mfa: options.mfaList.length > 0, mfadefault: options.mfaList.includes(options.roleList[0]), multirole: ui && auth && options.roleList.length > 1,
     cross: ui && options.browsers === 'cross', visual: ui && options.visual === 'yes', a11y: ui && options.a11y === 'yes',
   };
-  const layers = ['shared'];
-  if (flags.pw) layers.push('playwright/core');
-  if (ui) layers.push('playwright/ui');
-  if (ui && auth) layers.push('playwright/auth');
-  if (flags.pw && api) layers.push('playwright/api');
-  if (ui && api) layers.push('playwright/e2e');
-  if (flags.visual) layers.push('playwright/visual');
-  if (flags.a11y) layers.push('playwright/a11y');
-  if (flags.jest) layers.push('jest/core');
-  if (api) layers.push('api-common');
-  if (flags.db) layers.push('db');
-  if (flags.ci) layers.push(`ci/${options.ci}`);
-  for (const layer of layers) if (!MANIFEST[layer]) fail(`Unknown layer ${layer}`);
+  const layers = Object.entries({
+    shared: true, 'playwright/core': ui, 'playwright/ui': ui, 'playwright/auth': ui && auth, 'playwright/api': ui && api, 'playwright/e2e': ui && api,
+    'playwright/visual': flags.visual, 'playwright/a11y': flags.a11y, 'jest/core': !ui, 'api-common': api, db: flags.db, [`ci/${options.ci}`]: flags.ci,
+  }).flatMap(([layer, on]) => (on ? layer : []));
 
   const roles = ui && auth ? options.roleList : [];
   const prefix = (role, index) => (index === 0 ? 'TEST_' : `TEST_${role.toUpperCase()}_`);
   const extra = (fn) => roles.flatMap((role, i) => fn(role, i, prefix(role, i)));
+  const mfa = (role) => options.mfaList.includes(role);
+  const secrets = extra((role, i, p) => [...(i > 0 ? ['USERNAME', 'PASSWORD'] : []), ...(mfa(role) ? ['TOTP_SECRET'] : [])].map((n) => p + n));
   const vars = {
     PROJECT_NAME: options.name,
     BASE_URL: options['base-url'],
     API_URL: options['api-url'],
     TEST_ID_ATTRIBUTE: options['test-id'],
     DB_URL_EXAMPLE: options.db === 'mysql' ? 'mysql://readonly:secret@localhost:3306/app' : 'postgres://readonly:secret@localhost:5432/app',
+    DEFAULT_ROLE: roles[0] ?? '',
+    MFA_ROLES: options.mfaList.join(', '),
+    MFA_PREFIX: extra((role, i, p) => (mfa(role) ? [p] : []))[0] ?? '',
+    ROLE_ACCOUNTS: extra((role, i, p) => `${role}: { username: env.${p}USERNAME, password: env.${p}PASSWORD${mfa(role) ? `, totpSecret: env.${p}TOTP_SECRET` : ''} },`).join('\n'),
     ROLE_LIST: roles.map((role) => `\`${role}\``).join(', '),
-    EXTRA_AUTH_ENV_SCHEMA: extra((role, i, p) => [
-      ...(i > 0 ? [`${p}USERNAME: z.string().min(1, 'is required'),`, `${p}PASSWORD: z.string().min(1, 'is required'),`] : []),
-      ...(flags.mfa ? [`${p}TOTP_SECRET: z.string().min(1, 'is required'),`] : []),
-    ]).join('\n'),
+    EXTRA_AUTH_ENV_SCHEMA: secrets.map((n) => `${n}: z.string().min(1, 'is required'),`).join('\n'),
     EXTRA_AUTH_ENV_EXAMPLE: extra((role, i, p) => [
       ...(i > 0 ? [`# Account for the "${role}" role`, `${p}USERNAME=`, `${p}PASSWORD=`] : []),
-      ...(flags.mfa ? [`# Base32 TOTP secret of the ${role} account (the text behind the authenticator QR code)`, `${p}TOTP_SECRET=`] : []),
+      ...(mfa(role) ? [`# Base32 TOTP secret of the ${role} account (the text behind the authenticator QR code)`, `${p}TOTP_SECRET=`] : []),
     ]).join('\n'),
-    EXTRA_AUTH_CI_SECRETS: extra((role, i, p) => [...(i > 0 ? ['USERNAME', 'PASSWORD'] : []), ...(flags.mfa ? ['TOTP_SECRET'] : [])].map((n) => `${p}${n}: \${{ secrets.${p}${n} }}`)).join('\n'),
-    EXTRA_AUTH_CI_NAMES: extra((role, i, p) => [...(i > 0 ? ['USERNAME', 'PASSWORD'] : []), ...(flags.mfa ? ['TOTP_SECRET'] : [])].map((n) => `, ${p}${n}`)).join(''),
+    EXTRA_AUTH_CI_SECRETS: secrets.map((n) => `${n}: \${{ secrets.${n} }}`).join('\n'),
+    EXTRA_AUTH_CI_NAMES: secrets.map((n) => `, ${n}`).join(''),
   };
   vars.STACK_SUMMARY = `Test automation framework: ${[
     ui ? 'Playwright + TypeScript' : 'Jest + Axios + TypeScript',
     { ui: 'UI tests', 'ui-api': 'UI, API and hybrid E2E tests', api: 'API tests' }[options.type],
-    roles.length ? `login for ${roles.join(', ')}${flags.mfa ? ' with TOTP MFA' : ''}` : null,
+    roles.length ? `login for ${roles.join(', ')}${flags.mfa ? ` with TOTP MFA (${options.mfaList.join(', ')})` : ''}` : null,
     flags.cross ? 'Chromium, Firefox, WebKit and mobile' : null,
     flags.visual ? 'visual regression' : null,
     flags.a11y ? 'accessibility scans' : null,
     flags.db ? `${options.db === 'postgres' ? 'PostgreSQL' : 'MySQL'} verification` : null,
     'ESLint + Prettier',
     flags.allure ? 'HTML, JUnit and Allure reports' : 'HTML and JUnit reports',
-    flags.ci ? { github: 'GitHub Actions', gitlab: 'GitLab CI' }[options.ci] : null,
+    { github: 'GitHub Actions', gitlab: 'GitLab CI' }[options.ci],
   ].filter(Boolean).join(', ')}.`;
   return { flags, layers, vars, roles, dir: resolve(options.dir) };
 }
@@ -185,29 +182,6 @@ const normalise = (text) => text.replace(/\r\n/g, '\n').replace(/\s+$/, '');
 const hash = (text) => createHash('sha256').update(normalise(text)).digest('hex').slice(0, 8);
 const outputPath = (path) => path.split('/').map((part) => (part.startsWith('dot-') ? `.${part.slice(4)}` : part)).join('/');
 
-function rolesTs(plan) {
-  const { roles, flags } = plan;
-  const field = (p, name) => `env.${p}${name}`;
-  return [
-    "import { env } from './env';",
-    '',
-    "/** Test accounts by role (credentials from .env). Tests start as DEFAULT_ROLE; switch with test.use({ role: 'admin' }). */",
-    'export const ROLES = {',
-    ...roles.map((role, i) => {
-      const p = i === 0 ? 'TEST_' : `TEST_${role.toUpperCase()}_`;
-      return `  ${role}: { username: ${field(p, 'USERNAME')}, password: ${field(p, 'PASSWORD')}${flags.mfa ? `, totpSecret: ${field(p, 'TOTP_SECRET')}` : ''} },`;
-    }),
-    '} as const;',
-    '',
-    'export type Role = keyof typeof ROLES;',
-    `export const DEFAULT_ROLE: Role = '${roles[0]}';`,
-    '',
-    "/** Where each role's browser session is saved (git-ignored). */",
-    'export const storageStateFor = (role: Role): string => `.auth/${role}.json`;',
-    '',
-  ].join('\n');
-}
-
 function packageJson(plan, name) {
   const { flags } = plan;
   const s = {};
@@ -252,17 +226,17 @@ function packageJson(plan, name) {
 const { command, options } = parse(process.argv.slice(2));
 const plan = buildPlan(options);
 const { deps } = packageJson(plan, options.name);
-const needed = plan.layers.flatMap((layer) => Object.keys(MANIFEST[layer]).map((file) => ({ layer, file, hash: MANIFEST[layer][file] })));
+const needed = plan.layers.flatMap((layer) => MANIFEST[layer].split(' ').map((entry) => ({ layer, file: entry.split(':')[0], hash: entry.split(':')[1] })));
 const stageDir = join(plan.dir, STAGING);
-const flagText = Object.entries(options).filter(([k]) => k in DEFAULTS || k === 'type' || k === 'name').filter(([k]) => k !== 'dir' && k !== 'roleList').map(([k, v]) => `--${k} ${v}`).join(' ');
+const flagText = Object.entries(options).filter(([k]) => k !== 'dir' && (k in DEFAULTS || k === 'type' || k === 'name')).map(([k, v]) => `--${k} ${v}`).join(' ');
 
 if (command === 'plan') {
-  console.info(`${plan.vars.STACK_SUMMARY}\n\nLayers: ${plan.layers.join(', ')}\n`);
-  console.info(`Stage these ${needed.length} files: copy each VERBATIM from the skill's templates/<layer>/<file> to`);
-  console.info(`${relative(process.cwd(), stageDir) || STAGING}/<layer>/<file> (same relative path):\n`);
-  needed.forEach(({ layer, file }) => console.info(`  ${layer}/${file}`));
-  console.info(`\nThen: node render.mjs build --dir ${relative(process.cwd(), plan.dir) || '.'} ${flagText}`);
-  console.info(`\ndevDependencies (installed after build): ${deps.join(' ')}`);
+  log(`${plan.vars.STACK_SUMMARY}\n\nLayers: ${plan.layers.join(', ')}\n`);
+  log(`Stage these ${needed.length} files: copy each VERBATIM from the skill's templates/<layer>/<file> to`);
+  log(`${relative(process.cwd(), stageDir) || STAGING}/<layer>/<file> (same relative path):\n`);
+  needed.forEach(({ layer, file }) => log(`  ${layer}/${file}`));
+  log(`\nThen: node render.mjs build --dir ${relative(process.cwd(), plan.dir) || '.'} ${flagText}`);
+  log(`\ndevDependencies (installed after build): ${deps.join(' ')}`);
   process.exit(0);
 }
 
@@ -275,11 +249,7 @@ for (const { layer, file, hash: expected } of needed) {
 }
 if (problems.length > 0) fail(`Staged templates are incomplete or changed (${problems.length}):\n  ${problems.join('\n  ')}`);
 
-// 2. target folder
-const existing = existsSync(plan.dir) ? readdirSync(plan.dir).filter((entry) => ![STAGING, '.git', '.DS_Store'].includes(entry)) : [];
-if (existing.length > 0 && !options.force) fail(`${plan.dir} already has files (${existing.slice(0, 5).join(', ')}). Use an empty folder or --force.`);
-
-// 3. render
+// 2. render
 const files = new Map();
 for (const { layer, file } of needed) {
   const content = render(readFileSync(join(stageDir, layer, file), 'utf8'), plan.flags, plan.vars, `${layer}/${file}`);
@@ -288,11 +258,29 @@ for (const { layer, file } of needed) {
   if (files.has(rel)) fail(`Two layers write ${rel}`);
   files.set(rel, content.endsWith('\n') ? content : `${content}\n`);
 }
-if (plan.roles.length > 0) files.set('src/config/roles.ts', rolesTs(plan));
 files.set('package.json', `${JSON.stringify(packageJson(plan, options.name).pkg, null, 2)}\n`);
 
 const leftovers = [...files].filter(([, text]) => (/^\s*(\/\/|#|<!--)\s*@(if|elif|else|endif)\b/m.test(text) || /\{\{[A-Z_]+\}\}/.test(text)));
 if (leftovers.length > 0) fail(`Unrendered directives or placeholders in: ${leftovers.map(([rel]) => rel).join(', ')}`);
+
+// 3. target folder: the user's README, LICENSE, .gitignore and .claude stay
+const existing = readdirSync(plan.dir).filter((entry) => ![STAGING, '.git', '.DS_Store'].includes(entry));
+const docs = existing.filter((entry) => /^(readme|licen[sc]e)(\.\w+)?$/i.test(entry));
+if (docs.length > 0) files.set('.prettierignore', `${files.get('.prettierignore')}${docs.join('\n')}\n`);
+if (docs.some((entry) => /^readme/i.test(entry))) {
+  files.set('TESTING.md', files.get('README.md'));
+  files.delete('README.md');
+}
+if (existing.includes('.gitignore')) {
+  const own = readFileSync(join(plan.dir, '.gitignore'), 'utf8');
+  const add = files.get('.gitignore').split('\n').filter((line) => !own.split(/\r?\n/).includes(line));
+  files.set('.gitignore', add.length > 0 ? `${own.trimEnd()}\n\n# Test automation\n${add.join('\n')}\n` : own);
+}
+const others = existing.filter((entry) => !docs.includes(entry) && !['.gitignore', '.gitattributes', '.claude'].includes(entry));
+const replaced = [...files.keys()].filter((rel) => rel !== '.gitignore' && existsSync(join(plan.dir, rel)));
+if (others.length > 0 && !options.force) {
+  fail(`${plan.dir} already has files (${others.slice(0, 5).join(', ')}). Use an empty folder. --force would replace: ${replaced.join(', ') || 'nothing'}.`);
+}
 
 for (const [rel, content] of files) {
   const target = join(plan.dir, rel);
@@ -305,11 +293,13 @@ if (!options['keep-staging']) rmSync(stageDir, { recursive: true, force: true })
 
 const todos = [...files].filter(([rel]) => /^(src|tests)\//.test(rel)).reduce((n, [, text]) => n + (text.match(/TODO\(adapt\)/g) ?? []).length, 0);
 const browsers = plan.flags.cross ? 'chromium firefox webkit' : 'chromium';
-console.info(`✔ Rendered ${files.size} files into ${plan.dir}\n  ${plan.vars.STACK_SUMMARY}\n`);
-console.info('Next, from the project folder:');
-console.info(`  1. npm install --save-dev --no-fund --no-audit ${deps.join(' ')}`);
-if (plan.flags.ui) console.info(`  2. npx playwright install ${browsers}`);
-console.info(`  ${plan.flags.ui ? 3 : 2}. npx prettier --write . --log-level warn && npm run check   (must pass)`);
-console.info(`  Then fill .env and resolve the ${todos} TODO(adapt) markers (grep -rn "TODO(adapt)" src tests).`);
-if (plan.flags.visual && plan.flags.gitlab) console.info('  GitLab: set the visual job image to the installed Playwright version.');
-if (plan.roles.length > 1 || plan.flags.mfa) console.info(`  Role logins${plan.flags.mfa ? ' + TOTP secrets' : ''}: .env and CI secrets.`);
+log(`✔ Rendered ${files.size} files into ${plan.dir}\n  ${plan.vars.STACK_SUMMARY}\n`);
+if (files.has('TESTING.md')) log('  Your README was kept; the test guide is TESTING.md.');
+if (replaced.length > 0) log(`  Replaced: ${replaced.join(', ')}`);
+log('Next, from the project folder:');
+log(`  1. npm install --save-dev --no-fund --no-audit ${deps.join(' ')}`);
+if (plan.flags.ui) log(`  2. npx playwright install ${browsers}`);
+log(`  ${plan.flags.ui ? 3 : 2}. npx prettier --write . --log-level warn && npm run check   (must pass)`);
+log(`  Then fill .env and resolve the ${todos} TODO(adapt) markers (grep -rn "TODO(adapt)" src tests).`);
+if (plan.flags.visual && plan.flags.gitlab) log('  GitLab: set the visual job image to the installed Playwright version.');
+if (plan.roles.length > 1 || plan.flags.mfa) log(`  Role logins${plan.flags.mfa ? ' + TOTP secrets' : ''}: .env and CI secrets.`);

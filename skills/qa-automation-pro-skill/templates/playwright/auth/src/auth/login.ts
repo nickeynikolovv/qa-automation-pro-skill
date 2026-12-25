@@ -16,8 +16,8 @@ export async function logIn(page: Page, role: Role): Promise<void> {
   await loginPage.goto();
   await loginPage.login(account.username, account.password);
   // @if mfa
-  // Generated at the last moment, so the code is valid for as long as possible.
-  await loginPage.submitOneTimeCode(totp(account.totpSecret));
+  // Only roles with a TOTP secret get the code step. Generated at the last moment, so it is valid for as long as possible.
+  if ('totpSecret' in account) await loginPage.submitOneTimeCode(totp(account.totpSecret));
   // @endif
   try {
     await new HomePage(page).header.userMenu.waitFor();

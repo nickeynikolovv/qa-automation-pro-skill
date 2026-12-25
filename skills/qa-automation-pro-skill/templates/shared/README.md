@@ -88,7 +88,7 @@ scripts/            verify.sh (quality gate), audit.mjs (anti-pattern scan), tri
 - **User-facing locators** (`getByRole`, `getByLabel`) and **web-first assertions** only: resilient to markup changes, no sleeps.
 <!-- @endif -->
 <!-- @if ui && auth -->
-- **Sessions per role** ({{ROLE_LIST}})<!-- @if !worker -->: a setup project logs in once per role and each test reuses the saved session<!-- @endif --><!-- @if worker -->: each worker logs in once per role, so tests that change account state never collide<!-- @endif -->. The setup warns when a session would expire mid-run.<!-- @if mfa --> MFA codes come from the TOTP secret, like an authenticator app.<!-- @endif -->
+- **Sessions per role** ({{ROLE_LIST}})<!-- @if !worker -->: a setup project logs in once per role and each test reuses the saved session<!-- @endif --><!-- @if worker -->: each worker logs in once per role, so tests that change account state never collide<!-- @endif -->. The setup warns when a session would expire mid-run.<!-- @if mfa --> MFA codes ({{MFA_ROLES}}) come from the TOTP secret, like an authenticator app.<!-- @endif -->
 <!-- @endif -->
 <!-- @if api -->
 - **Contract validation**: every response body is parsed with a zod schema, so contract drift fails with a field-level message.

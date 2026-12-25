@@ -60,11 +60,23 @@ Start a new Claude Code session after installing.
 
 | Installed with | To update |
 |---|---|
-| Plugin | `/plugin marketplace update qa-automation-pro-skill` |
+| Plugin | In a terminal, run the two commands below, then start a new session |
 | `./install.sh --link` | `git pull` in this repo, then run `./install.sh --link` again once (2.0 renamed the skill) |
 | `./install.sh` (copy) | `git pull`, then run `./install.sh` again |
 
+```bash
+claude plugin marketplace update qa-automation-pro-skill                   # fetch the latest catalog
+claude plugin update qa-automation-pro-skill@qa-automation-pro-skill       # install the new version
+```
+
 Projects generated earlier keep the templates they were created with.
+
+**Uninstall**
+
+```bash
+claude plugin uninstall qa-automation-pro-skill@qa-automation-pro-skill    # installed as a plugin
+./install.sh --uninstall                                                   # installed with the script
+```
 
 ## Use
 
@@ -79,8 +91,8 @@ Just ask:
 > Review the tests I changed on this branch with the qa-automation-reviewer agent
 ```
 
-For a new framework Claude asks two short rounds of questions (type, login and roles, 2FA, database, CI,
-browsers, visual, accessibility), plans the files, copies the templates, verifies them by hash and renders the
+For a new framework Claude asks two short rounds of questions (type, login, database, CI; then extras, roles,
+sessions and reports) and for the app's URL, plans the files, copies the templates, verifies them by hash and renders the
 project, then explores the real app, writes a risk-based plan, implements it flow by flow and runs the gates.
 
 **In a generated project** (run every command from the project root)
@@ -131,12 +143,26 @@ install.sh
 
 ## Requirements
 
-Node.js 20+ (24 recommended), npm and Claude Code. Docker only for visual regression tests. The Playwright MCP
+Node.js 20.12+ (24 recommended), npm and Claude Code. Docker only for visual regression tests. The Playwright MCP
 server is optional but recommended, so Claude can look at the real app:
 `claude mcp add playwright npx @playwright/mcp@latest`.
 
 Generated projects install the latest versions of their dependencies, and the quality gate checks that the
 project compiles and lints cleanly with them.
+
+**Windows:** the install script and `npm run verify` are bash scripts, so use WSL or Git Bash. Developed and
+tested on macOS; not tested on Windows yet.
+
+## Time and cost
+
+A new framework takes minutes, not seconds, because Claude explores the app, runs the tests several times and
+reviews the result. As an example, a small UI project (login, cart and accessibility, 9 tests) took about 6 minutes
+and used $1.74 of Claude usage at API prices. Larger apps and migrations take longer. The skill itself is free.
+
+## Questions and problems
+
+[Open an issue](https://github.com/nickeynikolovv/qa-automation-pro-skill/issues) with what you asked, what
+happened and the output of the failing command. Remove passwords and tokens first.
 
 ## License
 

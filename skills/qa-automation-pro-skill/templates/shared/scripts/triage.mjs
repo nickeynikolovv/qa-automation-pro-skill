@@ -61,7 +61,7 @@ if (missing.length > 0) console.error(`Skipping missing result file(s): ${missin
 inputs.splice(0, inputs.length, ...inputs.filter((file) => existsSync(file)));
 if (inputs.length === 0 && missing.length === 0) inputs.push(...['reports/junit.xml', 'reports/results.json'].filter((file) => existsSync(file)));
 if (inputs.length === 0) {
-  console.error('No test results found. Pass JUnit XML or Playwright JSON files (CI writes them to reports/).');
+  console.error('No test results in reports/. Run `npm test` first, or pass JUnit XML / Playwright JSON files.');
   process.exit(2);
 }
 
@@ -126,7 +126,7 @@ const parsed = inputs.map((file) => {
   const junit = text.trimStart().startsWith('<');
   return { file, junit, results: junit ? readJunit(text) : readPlaywrightJson(text) };
 });
-// CI writes JUnit and JSON for the same run: the JSON report wins (it knows projects and retries), so a
+// Playwright writes JUnit and JSON for the same run: the JSON report wins (it knows projects and retries), so a
 // JUnit file whose tests all appear in a JSON report is the same run and is not counted again.
 const fileOf = (path) => path.split(/[\\/]/).slice(-2).join('/');
 const key = (r) => `${fileOf(r.file)}|${r.title.split(' › ').at(-1)}`;

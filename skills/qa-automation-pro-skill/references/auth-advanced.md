@@ -33,9 +33,11 @@ anyway, which then shows up as 401s.
 
 ## MFA (TOTP)
 
-With `--mfa yes`, `logIn()` submits `totp(secret)` from `src/auth/totp.ts` (RFC 6238, verified against the RFC
+With `--mfa yes` (every role) or `--mfa admin` (listed roles only), `logIn()` submits `totp(secret)` from `src/auth/totp.ts` (RFC 6238, verified against the RFC
 test vectors in `tests/unit/totp.spec.ts`). The secret is the base32 text behind the authenticator QR code
 (ask for "can't scan? enter this key"). One secret per test account, in `.env` and CI secrets.
+- Turning 2FA on for a role later: add `totpSecret` to it in `ROLES`, its `..._TOTP_SECRET` to `env.ts`, `.env.example`
+  and the CI secrets. `logIn()` does the code step for every role that has a secret.
 - Codes are generated at the last moment. If the app rejects re-use of a code within its window and two
   workers log in as the same account at once, use `--session setup` or one account per worker.
 - Clock drift: CI machines are NTP-synced; if codes fail only locally, check the system clock.

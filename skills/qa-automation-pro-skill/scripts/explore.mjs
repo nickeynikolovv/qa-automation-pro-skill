@@ -5,14 +5,18 @@
  * test-id attributes, forms and their fields, and the page's network calls to /api-like URLs.
  *
  * Usage (run from a project where @playwright/test is installed):
- *   node <skill-dir>/scripts/explore.mjs <url> [more urls...] [--login <loginUrl> --user <u> --pass <p>]
+ *   node <skill-dir>/scripts/explore.mjs <url> [more urls...] [--login <loginUrl> [--role admin]]
  *                                         [--attr data-test] [--headed]
  *
- *   --login/--user/--pass  log in first through a standard form (fields found by role/label), then explore
+ *   --login                log in first through a standard form (fields found by role/label), then explore.
+ *                          Credentials come from .env or the environment, never from the command line:
+ *                          TEST_USERNAME / TEST_PASSWORD
+ *   --role                 use TEST_<ROLE>_USERNAME / TEST_<ROLE>_PASSWORD instead (needs --login)
  *   --attr                 test-id attribute to list (default: tries data-testid, data-test, data-qa, data-cy)
  *
  * Read the output, then write locators in this order: getByRole(name) > getByLabel/Text > getByTestId > CSS.
  */
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -21,12 +25,30 @@ const option = (name) => {
   const index = args.indexOf(`--${name}`);
   return index >= 0 ? args[index + 1] : undefined;
 };
-const valueFlags = new Set(['--login', '--user', '--pass', '--attr']);
+const valueFlags = new Set(['--login', '--role', '--attr']);
 const urls = args.filter((arg, i) => !arg.startsWith('--') && !valueFlags.has(args[i - 1]));
 
 if (urls.length === 0) {
-  console.error('Usage: node explore.mjs <url> [more urls...] [--login <url> --user <u> --pass <p>] [--attr data-test] [--headed]');
+  console.error('Usage: node explore.mjs <url> [more urls...] [--login <url> [--role admin]] [--attr data-test] [--headed]');
   process.exit(2);
+}
+if (args.some((arg) => /^--(user|pass)(=|$)/.test(arg))) {
+  console.error('--user/--pass are not supported: commands end up in logs. Put TEST_USERNAME and TEST_PASSWORD in .env.');
+  process.exit(2);
+}
+
+let username = '';
+let password = '';
+if (option('login')) {
+  // Variables already set in the environment win over .env.
+  if (existsSync('.env')) process.loadEnvFile('.env');
+  const prefix = option('role') ? `TEST_${option('role').toUpperCase()}_` : 'TEST_';
+  username = process.env[`${prefix}USERNAME`] ?? '';
+  password = process.env[`${prefix}PASSWORD`] ?? '';
+  if (!username || !password) {
+    console.error(`Fill ${prefix}USERNAME and ${prefix}PASSWORD in .env first (run this from the project root; leave out --role for the default account).`);
+    process.exit(2);
+  }
 }
 
 let chromium;
@@ -50,8 +72,8 @@ page.on('request', (request) => {
 try {
   if (option('login')) {
     await page.goto(option('login'));
-    await page.getByRole('textbox').first().fill(option('user') ?? '');
-    await page.getByLabel(/password/i).or(page.locator('input[type="password"]')).first().fill(option('pass') ?? '');
+    await page.getByRole('textbox').first().fill(username);
+    await page.getByLabel(/password/i).or(page.locator('input[type="password"]')).first().fill(password);
     await page.getByRole('button', { name: /log ?in|sign ?in|submit/i }).first().click();
     await page.waitForLoadState('load');
     console.info(`Logged in, now at ${page.url()}`);

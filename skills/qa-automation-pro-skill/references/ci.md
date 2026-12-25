@@ -32,7 +32,9 @@ report   (Playwright: merge blobs into one HTML report [+ Allure]; always runs, 
 |---|---|---|
 | `BASE_URL`, `TEST_ID_ATTRIBUTE` | variable | UI |
 | `API_URL` | variable | API |
-| `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` | secret (masked) | auth |
+| `TEST_USERNAME`, `TEST_PASSWORD` | secret (masked) | auth |
+| `TEST_<ROLE>_USERNAME`, `TEST_<ROLE>_PASSWORD` | secret (masked) | each extra role, e.g. `TEST_ADMIN_USERNAME` |
+| `TEST_TOTP_SECRET`, `TEST_<ROLE>_TOTP_SECRET` | secret (masked) | 2FA: only the roles that use it (`--mfa`) |
 | `DATABASE_URL` | secret (masked) | DB checks |
 
 GitHub: Settings -> Secrets and variables -> Actions (`vars.X` / `secrets.X`).

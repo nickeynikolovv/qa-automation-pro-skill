@@ -20,7 +20,7 @@ test.describe('Login', () => {
 
   test('logs in with valid credentials', { tag: '@smoke' }, async ({ page, loginPage, homePage }) => {
     await loginPage.login(env.TEST_USERNAME, env.TEST_PASSWORD);
-    // @if mfa
+    // @if mfadefault
     await loginPage.submitOneTimeCode(totp(env.TEST_TOTP_SECRET));
     // @endif
 
@@ -47,9 +47,9 @@ test.describe('Login', () => {
   // @if mfa
 
   test('rejects a wrong one-time code', async ({ loginPage, homePage }) => {
-    await loginPage.login(env.TEST_USERNAME, env.TEST_PASSWORD);
+    await loginPage.login(env.{{MFA_PREFIX}}USERNAME, env.{{MFA_PREFIX}}PASSWORD);
     // A code from an hour ago: right format, never valid now.
-    await loginPage.submitOneTimeCode(totp(env.TEST_TOTP_SECRET, { timestamp: Date.now() - 3_600_000 }));
+    await loginPage.submitOneTimeCode(totp(env.{{MFA_PREFIX}}TOTP_SECRET, { timestamp: Date.now() - 3_600_000 }));
 
     // TODO(adapt): the exact message the app shows for a wrong code.
     await expect(loginPage.errorMessage).toContainText(/invalid|incorrect|wrong/i);

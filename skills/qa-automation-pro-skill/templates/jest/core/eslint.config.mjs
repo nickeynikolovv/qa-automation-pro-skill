@@ -5,7 +5,7 @@ import jest from 'eslint-plugin-jest';
 import prettier from 'eslint-config-prettier';
 
 export default defineConfig(
-  { ignores: ['node_modules/', 'reports/', 'coverage/', 'allure-results/', 'allure-report/'] },
+  { ignores: ['node_modules/', '.claude/', 'reports/', 'coverage/', 'allure-results/', 'allure-report/'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {

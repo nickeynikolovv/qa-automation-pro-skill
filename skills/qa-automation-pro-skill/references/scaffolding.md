@@ -23,10 +23,10 @@ node <skill-dir>/scripts/render.mjs plan --dir <project> --type ui-api --name <s
 | `--auth` | `yes` (default), `no` | |
 | `--roles` | `user` | Comma list, lowercase. First = default role. UI + auth only |
 | `--session` | `setup` (default), `worker` | `worker`: per-worker login (state-changing tests, short sessions) |
-| `--mfa` | `no`, `yes` | TOTP second factor (authenticator-app style) |
+| `--mfa` | `no`, `yes`, role names | TOTP second factor (authenticator-app style). `yes` = every role; `--mfa admin` = only that role |
 | `--db` | `none`, `postgres`, `mysql` | Read-only verification |
 | `--ci` | `github`, `gitlab`, `none` | |
-| `--reporter` | `html`, `allure` | JUnit + JSON are always written in CI |
+| `--reporter` | `html`, `allure` | JUnit is always written; Playwright adds JSON |
 | `--browsers` | `chromium`, `cross` | `cross` adds Firefox, WebKit, Pixel 7, iPhone 14 |
 | `--visual` | `no`, `yes` | Screenshot tests in the pinned Docker image (Docker required) |
 | `--a11y` | `yes`, `no` | WCAG 2.1 A/AA suite of key pages |
@@ -54,7 +54,10 @@ node "$SKILL/scripts/render.mjs" plan --dir "$P" <options> | grep -E '^  [^ ]+$'
 Run the `build` command the plan printed (same options). It:
 1. checks every staged file exists and matches the template hash. On `missing` or `differs`, copy exactly
    those files again and re-run build. Never edit render.mjs or the hashes to get past this;
-2. refuses a non-empty target (except `.qa-scaffold`, `.git`) unless `--force`;
+2. keeps an existing README, LICENSE, `.gitignore`, `.gitattributes` and `.claude/`: the generated guide goes to
+   `TESTING.md` and missing `.gitignore` entries are appended. Any other file stops the build, and the message lists
+   what `--force` would replace. Never use `--force` without showing that list to the user and getting a yes; prefer
+   a new subfolder (e.g. `e2e/`);
 3. renders the conditional blocks, writes `package.json`, `src/config/roles.ts`, `.env` (from `.env.example`);
 4. fails if any directive or placeholder survived; removes `.qa-scaffold/`;
 5. prints the install commands and the `TODO(adapt)` count.

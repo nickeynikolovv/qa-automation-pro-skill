@@ -4,8 +4,8 @@
 
 | Where | Reporters | Output |
 |---|---|---|
-| Local | `list` + `html` | `playwright-report/` (open: `npm run report`) |
-| CI (sharded) | `list` + `blob` + `junit` | `blob-report/` per shard, merged with `npx playwright merge-reports --reporter html ./all-blob-reports`; `reports/junit.xml` for the CI test tab |
+| Local | `list` + `html` + `junit` + `json` | `playwright-report/` (open: `npm run report`); `reports/` for `npm run triage` and `npm run trace` |
+| CI (sharded) | `list` + `blob` + `junit` + `json` | `blob-report/` per shard, merged with `npx playwright merge-reports --reporter html ./all-blob-reports`; `reports/junit.xml` for the CI test tab |
 | Optional | `allure-playwright` | `allure-results/` -> `npx allure generate ./allure-results -o allure-report` |
 
 Make reports useful:

@@ -8,7 +8,7 @@ npm run triage                                   # reads reports/junit.xml and r
 node scripts/triage.mjs run1.xml run2.xml run3.xml   # several runs: finds tests that flip between pass and fail
 node scripts/triage.mjs --summary >> "$GITHUB_STEP_SUMMARY"
 ```
-Inputs: Playwright JUnit + JSON reporters (both on in CI), jest-junit. The JSON report knows retries, so
+Inputs: Playwright JUnit + JSON reporters (written by every run, local and CI; a `--reporter` flag replaces them), jest-junit. The JSON report knows retries, so
 "passed on retry" is reported as flaky. JUnit and JSON from the same run are not double counted.
 
 ## Categories (first match wins) and what to do

@@ -38,10 +38,11 @@ write a script to a temporary file (e.g. `/tmp/qa-render.mjs`) and run that copy
 Follow the phases in order. One short status line per phase.
 
 ### Phase 1: Discovery
-Read references/discovery.md. Ask with AskUserQuestion (two rounds max, skip what is known):
-- Round 1: project type (`ui`, `ui-api`, `api`), login (yes/no, and which roles), MFA, database, CI.
-- Round 2: URLs, test-id attribute, cross-browser, visual regression (needs Docker), accessibility suite,
-  session strategy (only if tests change account state or sessions are short), reporter, folder name.
+Read references/discovery.md and ask its questions, skipping what is known:
+- Round 1 (AskUserQuestion): project type, login (none / password / password + 2FA), database, CI.
+- Round 2 (AskUserQuestion): extras (accessibility, cross-browser, visual), roles (and which use 2FA), session strategy,
+  reporter.
+- One short message for the rest: URLs, folder and name, API spec, key flows. Never ask for passwords in the chat.
 Defaults when the user does not care: auth yes, roles `user`, session setup, mfa no, db none, ci github,
 reporter html, browsers chromium, visual no, a11y yes.
 
@@ -53,8 +54,8 @@ fresh scaffold is a skill bug: report it, do not hide it.
 ### Phase 3: Explore the real system
 Templates contain generic examples marked `TODO(adapt)`. Replace them with reality, never with guesses.
 - **UI**: the Playwright MCP browser if available; otherwise run `scripts/explore.mjs` from the project:
-  `node <skill-dir>/scripts/explore.mjs '<url>' [--login <url> --user <u> --pass <p>]` (accessibility tree,
-  test ids, forms, XHR calls). Quote URLs with `?` or `&`. Record exact validation messages and test ids.
+  `node <skill-dir>/scripts/explore.mjs '<url>' [--login <url> [--role admin]]` (accessibility tree, test ids,
+  forms, XHR calls). It reads the login from `.env`: ask the user to fill it first, never put passwords in commands. Quote URLs with `?` or `&`. Record exact validation messages and test ids.
 - **Auth**: which roles exist, MFA type, session lifetime, SSO. Read references/auth-advanced.md.
 - **API**: the OpenAPI spec if any (save it to `docs/`, then `npm run gen:api -- docs/<spec>`), otherwise real
   requests: status codes, bodies, error shapes.

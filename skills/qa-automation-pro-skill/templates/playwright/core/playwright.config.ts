@@ -2,13 +2,15 @@ import { defineConfig, devices, type PlaywrightTestProject, type ReporterDescrip
 import { env } from './src/config/env';
 
 /**
- * Local: readable list output + HTML report.
- * CI: blob reports (merged into one HTML/JUnit/JSON report after sharding) + JUnit and JSON per shard,
- * read by scripts/triage.mjs to group failures and spot flaky tests.
+ * Everywhere: list output + JUnit and JSON in reports/, read by `npm run triage` and `npm run trace`.
+ * Local: plus the HTML report. CI: plus blob reports, merged into one HTML/JUnit/JSON report after sharding.
  */
-const reporter: ReporterDescription[] = env.CI
-  ? [['list'], ['blob'], ['junit', { outputFile: 'reports/junit.xml' }], ['json', { outputFile: 'reports/results.json' }]]
-  : [['list'], ['html', { open: 'never' }]];
+const reporter: ReporterDescription[] = [
+  ['list'],
+  ['junit', { outputFile: 'reports/junit.xml' }],
+  ['json', { outputFile: 'reports/results.json' }],
+  env.CI ? ['blob'] : ['html', { open: 'never' }],
+];
 // @if allure
 reporter.push(['allure-playwright', { resultsDir: 'allure-results' }]);
 // @endif
